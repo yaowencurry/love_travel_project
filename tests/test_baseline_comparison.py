@@ -7,6 +7,14 @@ import pytest
 from scripts.baseline import compare, report, workspace
 
 
+def test_p0_09_card_only_cannot_pass_plan_checks():
+    """P04-1 和 P46-3 只发改排卡。统计不应崩溃或把卡片当成日程和主题命中。"""
+    case = next(c for c in report.CASES if c["id"] == "P04")
+    turn = dict(answers=[], days=[], trip=None, card=case["focus"])
+    checks = report.plan_checks(case, turn, {})
+    assert not checks["schedule"] and not checks["focus"]
+
+
 def test_original_suite_has_fixed_cases_and_repeat_boundaries():
     """新增题目应另开批次。保留原 100 条、15 条多轮与各类预设日期。"""
     assert len({c['id'] for c in report.CASES}) == len(report.CASES) == 100

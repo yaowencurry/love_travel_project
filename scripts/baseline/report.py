@@ -35,7 +35,9 @@ def plan_checks(case, turn, session):
     checks['date'] = facts.get('start') == f'2027-{start[:2]}-{start[2:]}'
     checks['schedule'] = ([d['day'] for d in turn['days']]==list(range(1,case['days']+1))
         and all(d[k].strip() for d in turn['days'] for k in ('morning','afternoon','evening')))
-    text = turn['answers'][-1]+json.dumps(turn['days'], ensure_ascii=False)
+    # 规划复核可能只发待确认卡，没有助手正文。保留原始状态和分母，
+    # 只核对实际存在的正文与日程，不把卡片或用户原文当作答复。
+    text = (turn['answers'][-1] if turn['answers'] else '') + json.dumps(turn['days'], ensure_ascii=False)
     checks['focus'] = match(case['focus'], text)
     return checks
 

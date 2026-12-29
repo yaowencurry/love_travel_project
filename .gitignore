@@ -20,3 +20,6 @@ web/dist/
 
 # Local runtime data
 .tmp/
+
+# 本地恢复包包含完整 Git 历史，不把二进制备份再次提交到源码中。
+/local-backups/*.bundle
