@@ -1,0 +1,15 @@
+/* 入口与个人中心相邻。窄屏保留完整点击区域，把模式名称放到下拉菜单和无障碍名称中。 */
+.appearance-item {display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:30px}
+.appearance-button.ant-btn {flex:none}
+.thread-app:not(.landing) .appearance-button {margin-inline-start:auto}
+.settings-actions {display:flex;align-items:center;justify-content:space-between}
+.settings-actions .appearance-button>span:last-child {display:none}
+@media(max-width:960px){
+  .thread-app .appearance-button>span:last-child {display:none}
+}
+@media(max-width:600px){
+  .thread-app .codex-topbar {gap:3px;padding-inline:10px}
+  .thread-app .codex-topbar .appearance-button {width:36px;height:36px}
+}
+/* Ant 默认用主按钮的底色绘制选中项文字。此处改用文字色，让图标、文案和对勾一起高亮。 */
+.appearance-menu.ant-dropdown-menu .ant-dropdown-menu-item-selected {color:var(--action)}

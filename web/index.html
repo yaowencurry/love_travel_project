@@ -1,17 +1,32 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-appearance-key="travel:appearance:v1">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>旅行手记 · 行程工作台</title>
+    <!-- 模块脚本加载前就让页面底色和原生控件与用户选择一致，慢网络也不会先闪白。 -->
+    <script>
+      (() => {
+        const root = document.documentElement;
+        let value;
+        try { value = localStorage.getItem(root.dataset.appearanceKey); } catch { /* 隐私模式沿用系统 */ }
+        const preference = value === "dark" || value === "light" ? value : "system";
+        root.dataset.preference = preference;
+        root.dataset.theme = preference === "system"
+          ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+          : preference;
+      })();
+    </script>
     <style>
+      :root { color-scheme: light; --canvas: #fff; }
+      :root[data-theme="dark"] { color-scheme: dark; --canvas: #141716; }
       html,
       body,
       #root {
         width: 100%;
         min-height: 100%;
         margin: 0;
-        background: #f4f6fb;
+        background: var(--canvas);
       }
     </style>
   </head>

@@ -1,6 +1,6 @@
 /* 原生 details 保留键盘和读屏行为。收起时跟随文字宽度，与复制回复并排，不给整行画框。 */
 .harness-details{
-  max-width:100%;margin:4px 0 0;color:#34433e;font-size:13px;line-height:1.6;overflow-wrap:anywhere
+  max-width:100%;margin:4px 0 0;color:var(--secondary);font-size:13px;line-height:1.6;overflow-wrap:anywhere
 }
 .harness-details:not([open]){display:inline-block;vertical-align:middle;margin-right:10px;max-width:calc(100% - 40px)}
 .thread-app .message-bubble .harness-details:not([open]) + .copy-reply{vertical-align:middle;margin-left:0}
@@ -8,7 +8,7 @@
 .harness-details > summary:first-child{
   display:flex;align-items:center;gap:7px;width:fit-content;max-width:100%;min-height:34px;
   padding:5px 7px;box-sizing:border-box;border-radius:6px;list-style:none;
-  color:#59655f;cursor:pointer;font-variant-numeric:tabular-nums
+  color:var(--secondary);cursor:pointer;font-variant-numeric:tabular-nums
 }
 .harness-details > summary::-webkit-details-marker{display:none}
 .harness-details > summary span{min-width:0}
@@ -17,13 +17,13 @@
   transform:translateY(-2px) rotate(45deg)
 }
 .harness-details[open] > summary::after{transform:translateY(2px) rotate(225deg)}
-.harness-details > summary:hover,.harness-details[open] > summary{background:#f4f6f5;color:#176652}
-.harness-details[data-risk=true] > summary{color:#924b12}
-.harness-details > summary:focus-visible{outline:2px solid #10b981;outline-offset:-2px}
+.harness-details > summary:hover,.harness-details[open] > summary{background:var(--bg);color:var(--action)}
+.harness-details[data-risk=true] > summary{color:var(--warning)}
+.harness-details > summary:focus-visible{outline:2px solid var(--action);outline-offset:-2px}
 /* 展开后内容与标题对齐。分隔线只出现在相邻两项之间。 */
-.harness-details ul{list-style:none;margin:6px 0 0 7px;padding:0 12px;border-left:2px solid #e3e8e5}
+.harness-details ul{list-style:none;margin:6px 0 0 7px;padding:0 12px;border-left:2px solid var(--edge)}
 .harness-details li{padding:4px 0}
-.harness-details li + li{border-top:1px solid #edf0ee;margin-top:4px;padding-top:8px}
+.harness-details li + li{border-top:1px solid var(--edge);margin-top:4px;padding-top:8px}
 @media(max-width:600px),(pointer:coarse){.harness-details > summary:first-child{min-height:42px}}
 @media(prefers-reduced-motion:no-preference){
   .harness-details > summary::after{transition:transform .16s ease-out}
@@ -31,12 +31,12 @@
   @keyframes checks-in{from{opacity:.4;transform:translateY(-2px)}}
 }
 /* 核对区与主提交按钮分开，次要操作不抢焦点。 */
-.harness-action button,.harness-action input{font:inherit;min-height:40px;border:1px solid #d6e2de;border-radius:8px;background:white;padding:5px 10px;color:#176652;margin:6px 6px 0 0;max-width:100%;box-sizing:border-box}
+.harness-action button,.harness-action input{font:inherit;min-height:40px;border:1px solid var(--line-strong);border-radius:8px;background:var(--panel);padding:5px 10px;color:var(--action);margin:6px 6px 0 0;max-width:100%;box-sizing:border-box}
 .harness-action button{cursor:pointer}
-.harness-action input{width:100%;color:#243832}
+.harness-action input{width:100%;color:var(--ink)}
 .harness-action button:disabled{opacity:.5;cursor:default}
-.harness-action button:focus-visible,.harness-action input:focus-visible{outline:2px solid #10b981}
-.harness-action [role=status]{font-size:12px;color:#486156}
-.step-preview{padding:8px;margin-top:6px;border-radius:8px;background:#f6f8f7}
+.harness-action button:focus-visible,.harness-action input:focus-visible{outline:2px solid var(--action)}
+.harness-action [role=status]{font-size:12px;color:var(--secondary)}
+.step-preview{padding:8px;margin-top:6px;border-radius:8px;background:var(--bg)}
 .step-preview p{margin:6px 0 0}
-@media(prefers-reduced-motion:no-preference){.step-preview{animation:checks-in .16s ease-out}.harness-action button{transition:background .15s ease}.harness-action button:active{background:#e2f4ee}}
+@media(prefers-reduced-motion:no-preference){.step-preview{animation:checks-in .16s ease-out}.harness-action button{transition:background .15s ease}.harness-action button:active{background:var(--selected)}}

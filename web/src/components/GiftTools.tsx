@@ -1,3 +1,4 @@
+import { offlineCardStyle, parsePreference } from "../theme/appearance";
 import { useState } from "react";
 import { Button, Popconfirm } from "antd";
 import { useLocalPairs } from "../hooks/useLocalPairs";
@@ -21,7 +22,7 @@ function GiftCard({item}:{item:Gift}) {
     downloadText("旅行礼物卡.html",`<!doctype html><html lang="zh"><meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1"><title>旅行礼物卡</title>
       <style>main{margin:10vh auto;max-width:26rem;padding:2rem;border:2px solid #386858;color:#23493d;background:#fffdf4;
-      white-space:pre-wrap;overflow-wrap:anywhere}p:nth-child(2){font:2rem serif}</style>${card.outerHTML}</html>`,"text/html");
+      white-space:pre-wrap;overflow-wrap:anywhere}p:nth-child(2){font:2rem serif}${offlineCardStyle(parsePreference(document.documentElement.dataset.preference))}</style>${card.outerHTML}</html>`,"text/html");
   }
   return <div>
     <input placeholder="临时祝福，选填" aria-label={`${item.who}的${item.name}祝福`} maxLength={180} value={wish} onChange={event=>type(event.target.value)}/>

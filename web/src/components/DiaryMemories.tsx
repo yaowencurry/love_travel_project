@@ -1,3 +1,4 @@
+import { offlineCardStyle, parsePreference } from "../theme/appearance";
 import { useState } from "react";
 import { Button, Input } from "antd";
 import { useLocalPairs } from "../hooks/useLocalPairs";
@@ -26,7 +27,7 @@ function postcard(day:number,card:typeof blank) {
     main{width:min(580px,90vw);box-sizing:border-box;padding:clamp(22px,6vw,52px);background:#fffaf0;border-top:7px solid #256755;box-shadow:0 12px 32px #16362920;white-space:pre-wrap;overflow-wrap:anywhere}
     .stamp{font:600 13px system-ui;letter-spacing:2px;color:#9b492b;border-bottom:1px solid #bcac87;padding-bottom:18px;margin-bottom:30px}
     .letter{margin:18px 0;min-height:155px}.signature{text-align:right;font-style:italic}
-    </style>${main.outerHTML}</html>`;
+    ${offlineCardStyle(parsePreference(document.documentElement.dataset.preference))}</style>${main.outerHTML}</html>`;
 }
 
 /** 按日暂存独立草稿。用户切换日期时不串内容，关闭日记后不永久保留收件人。 */

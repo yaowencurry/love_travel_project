@@ -1,3 +1,4 @@
+import { AppearanceMenu } from "./theme/AppearanceMenu";
 import { PreviousTrip } from "./components/PreviousTrip";
 import { PersonalCenter } from "./components/PersonalCenter";
 import { DepartureReview } from "./components/DepartureReview";
@@ -158,6 +159,7 @@ export default function App() {
             {session&&<Title level={3} title={taskTitle}>{taskTitle}</Title>}
           </div>
           {!session&&<OriginCity origin={agent.origin} disabled={agent.loading}/>}
+          <AppearanceMenu />
           <PersonalCenter sessionId={session?.id}/>
           {session&&<Space className="topbar-actions">
             <span className="stage-pill"><span className={"stage-dot "+(live&&!progress.pausedAt?"running":"done")}/>{state}</span>
