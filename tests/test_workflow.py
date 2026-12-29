@@ -26,7 +26,7 @@ async def test_workflow_blocks_mock_booking_without_user_confirmation() -> None:
 
 
 @pytest.mark.asyncio
-async def test_workflow_generates_mock_bookings_after_confirmation() -> None:
+async def test_workflow_does_not_generate_mock_bookings_without_real_quotes() -> None:
     workflow = TravelAgentWorkflow()
 
     result = await workflow.run(
@@ -41,19 +41,19 @@ async def test_workflow_generates_mock_bookings_after_confirmation() -> None:
         )
     )
 
-    assert result.stage == "completed"
-    assert result.requires_confirmation is False
-    assert len(result.itinerary.days) == 2
-    assert len(result.transport_options) >= 1
-    assert len(result.hotel_options) >= 1
-    assert len(result.attraction_options) >= 1
-    assert len(result.bookings) == 3
-    assert all(booking.status == "mock_confirmed" for booking in result.bookings)
-    assert result.budget.total_cny <= 3000
+    assert result.stage == "awaiting_confirmation"
+    assert result.requires_confirmation is True
+    assert result.itinerary.days == []
+    assert result.transport_options == []
+    assert result.hotel_options == []
+    assert result.attraction_options == []
+    assert result.bookings == []
+    assert result.budget.total_cny is None
+    assert "未接入真实报价" in result.summary
 
 
 @pytest.mark.asyncio
-async def test_workflow_marks_over_budget_when_budget_is_too_low() -> None:
+async def test_workflow_does_not_mark_over_budget_without_real_quotes() -> None:
     workflow = TravelAgentWorkflow()
 
     result = await workflow.run(
@@ -68,6 +68,6 @@ async def test_workflow_marks_over_budget_when_budget_is_too_low() -> None:
         )
     )
 
-    assert result.budget.status == "over_budget"
-    assert "预算" in result.summary
-
+    assert result.budget.status == "unverified"
+    assert result.budget.total_cny is None
+    assert "未接入真实报价" in result.summary

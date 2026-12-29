@@ -1,0 +1,87 @@
+diff --git a/src/browser.ts b/src/browser.ts
+index fbe8b17..bb2cc92 100644
+--- a/src/browser.ts
++++ b/src/browser.ts
+@@ -63,7 +63,8 @@ function pageStatus(url: string, title: string, bodyText: string): SessionStatus
+     };
+   }
+ 
+-  if (url.includes("login.dianping.com") || url.includes("mlogin.dianping.com")) {
++  // 新版扫码页使用独立的 account 域名，按主机判断，避免误判回跳参数。
++  if (["login.dianping.com", "mlogin.dianping.com", "account.dianping.com"].includes(new URL(url).hostname)) {
+     return {
+       state: "login_required",
+       message: "大众点评会话尚未登录或已失效。请运行登录命令后重试。",
+@@ -110,8 +111,8 @@ export class BrowserSession {
+ 
+   async navigate(page: Page, url: string): Promise<void> {
+     await page.goto(url, { waitUntil: "domcontentloaded" });
+-    await page.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => undefined);
+-    await page.waitForSelector("#shop-all-list li, .shop-name, h1", { timeout: 5_000 }).catch(() => undefined);
++    // 等待业务内容即可，持续加载的广告和统计请求不应阻塞查询。
++    await page.waitForSelector("#shop-all-list li, .shop-name, .pc-shopInfo .shopName, h1", { timeout: 5_000 }).catch(() => undefined);
+     const status = await this.statusForPage(page);
+     if (status.state === "login_required") {
+       throw new LoginRequiredError(status.message);
+diff --git a/src/parser.ts b/src/parser.ts
+index 75adc9a..c9bc7e0 100644
+--- a/src/parser.ts
++++ b/src/parser.ts
+@@ -212,7 +212,7 @@ export function parsePlaceDetails(html: string, sourceUrl: string, reviewLimit:
+   const schemaImage = Array.isArray(schema?.image) ? schema.image[0] : schema?.image;
+   const scoreValues = $(".comment_score .item, .brief-info .item").toArray().map((node) => $(node).text());
+   const name = clean(typeof schema?.name === "string" ? schema.name : undefined)
+-    || clean($("h1.shop-name, h1").first().text());
++    || clean($(".pc-shopInfo .shopName, h1.shop-name, h1").first().text());
+ 
+   if (!name) {
+     throw new Error("页面中未找到店铺信息，点评页面结构可能已经变化");
+@@ -224,14 +224,16 @@ export function parsePlaceDetails(html: string, sourceUrl: string, reviewLimit:
+     url: sourceUrl,
+     imageUrl: absoluteUrl(typeof schemaImage === "string" ? schemaImage : $(".photos-container img, .shop-img img").first().attr("src")),
+     category: clean($(".breadcrumb a").last().text()),
+-    address: schemaAddress(schema?.address) || clean($(".expand-info.address .item, .shop-addr, [itemprop='street-address']").first().text()),
++    address: schemaAddress(schema?.address) || clean($(".shopmap .addressText, .expand-info.address .item, .shop-addr, [itemprop='street-address']").first().text()),
+     phone: clean(typeof schema?.telephone === "string" ? schema.telephone : undefined)
+       || clean($(".expand-info.tel .item, .shopinfor .tel, [itemprop='telephone']").first().text()),
+-    openingHours: clean($(".business-info .info-name:contains('营业时间')").parent().text())
++    // 新版详情的数字评分与星形图标精度不同，不从图标样式推算分数。
++    dishes: $(".shop-dish-pc .dishName").slice(0, 4).toArray().map(node => $(node).text().trim()).filter(Boolean),
++    openingHours: clean($(".biz-time").first().text()) || clean($(".business-info .info-name:contains('营业时间')").parent().text())
+       || clean($("[itemprop='openingHours']").first().text()),
+-    rating: aggregate?.ratingValue ? String(aggregate.ratingValue) : clean($("[class*='rank-stars']").first().attr("title")),
+-    reviewCount: aggregate?.reviewCount ? String(aggregate.reviewCount) : clean($("#reviewCount, .review-count").first().text()),
+-    averagePrice: clean($("#avgPriceTitle, .average").first().text()),
++    rating: aggregate?.ratingValue ? String(aggregate.ratingValue) : clean($(".pc-shopInfo .star-score").first().text()) || clean($("[class*='rank-stars']").first().attr("title")),
++    reviewCount: aggregate?.reviewCount ? String(aggregate.reviewCount) : clean($(".pc-shopInfo .reviews, #reviewCount, .review-count").first().text()),
++    averagePrice: clean($(".pc-shopInfo .price, #avgPriceTitle, .average").first().text()),
+     scores: parseScores(scoreValues),
+     reviews: parseReviews($, reviewLimit),
+     fetchedAt: new Date().toISOString(),
+diff --git a/src/server.ts b/src/server.ts
+index 7c3513a..936fd7d 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -17,6 +17,9 @@ function toolError(error: unknown) {
+   }
+ 
+   return {
++    // 给调用方稳定的错误类型，避免依赖提示文案或把异常原文传入模型。
++    structuredContent: { state: error instanceof LoginRequiredError ? "login_required"
++      : error instanceof VerificationRequiredError ? "verification_required" : "unavailable" },
+     isError: true as const,
+     content: [{ type: "text" as const, text: message }],
+   };
+diff --git a/src/types.ts b/src/types.ts
+index e396c7e..3fbccdd 100644
+--- a/src/types.ts
++++ b/src/types.ts
+@@ -43,6 +43,8 @@ export interface PlaceDetails {
+   address?: string;
+   phone?: string;
+   openingHours?: string;
++  // 只取店铺公开展示的推荐菜名。
++  dishes?: string[];
+   rating?: string;
+   reviewCount?: string;
+   averagePrice?: string;

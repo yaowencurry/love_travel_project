@@ -1,0 +1,33 @@
+{
+  "n": 1523,
+  "text": "整体顺延3天。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "我会结合这次行程的要求继续。",
+  "expected": "推算顺延后的区间",
+  "key": "relative_move",
+  "quote": false,
+  "context": true,
+  "history": [
+    "计划2030-01-31至2030-02-02。"
+  ],
+  "values": [
+    "2030-02-03",
+    "2030-02-05"
+  ]
+}

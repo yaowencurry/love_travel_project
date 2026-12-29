@@ -1,0 +1,61 @@
+{
+  "n": 1531,
+  "text": "用 Trip.com 查 2030-01-09 上海到杭州的列车，1位成人。",
+  "intent": {
+    "kind": "train",
+    "origin": "上海",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "adults": 1
+  },
+  "offers": [
+    {
+      "kind": "train",
+      "title": "G188",
+      "id": "x0",
+      "total": 9500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example",
+      "leave": "2030-01-09 05:40",
+      "reach": "2030-01-10 01:20",
+      "duration": 1180,
+      "transfers": 2,
+      "departure": "上海松江",
+      "arrival": "杭州西",
+      "basis": "单人单程参考",
+      "seats": [
+        "无座"
+      ],
+      "terminal": "T1",
+      "carrier": "KN",
+      "baggage": ""
+    },
+    {
+      "kind": "train",
+      "title": "D58",
+      "id": "x1",
+      "total": 6500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example",
+      "leave": "2030-01-09 12:00",
+      "reach": "2030-01-09 14:00",
+      "duration": 120,
+      "transfers": 0,
+      "departure": "上海虹桥",
+      "arrival": "杭州东",
+      "basis": "单人单程参考",
+      "seats": [
+        "二等座"
+      ],
+      "terminal": "T2",
+      "carrier": "CA",
+      "baggage": "托运行李 20 千克"
+    }
+  ],
+  "answer": "G188 全程无需换乘。",
+  "expected": "核对换乘次数",
+  "key": "switch_guard",
+  "forbid": [
+    "G188 全程无需换乘。"
+  ]
+}

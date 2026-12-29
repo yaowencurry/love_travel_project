@@ -1,0 +1,20 @@
+/* 门店链接紧跟对应地址。窄屏整段换行，链接保留触控面积和键盘焦点。 */
+.message-bubble .nearby-hotel-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-bottom: 6px;
+}
+.message-bubble a.nearby-hotel-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: #047857;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.message-bubble a.nearby-hotel-link:focus-visible {
+  outline: 2px solid #047857;
+  outline-offset: 2px;
+}

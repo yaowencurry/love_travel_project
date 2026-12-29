@@ -1,0 +1,22 @@
+/* 保留原抽屉宽度。日期折叠时也能看到调整原因，触控和键盘都可展开分时依据。 */
+.trip-weather {
+  color: #24362f; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere;
+  border: 1px solid #dce5e1; border-radius: 8px; padding: 12px; margin-block: 10px;
+}
+.trip-weather small { display: block; color: #566860; margin-block: 4px; }
+.trip-weather a { color: #08755b; text-decoration: underline; }
+.trip-weather details { border-top: 1px solid #e6ebe8; margin-top: 8px; }
+.trip-weather summary { padding-block: 10px; cursor: pointer; }
+.trip-weather summary:focus-visible { outline: 2px solid #10b981; }
+.weather-slot { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; padding: 4px 0; font-size: 13px; }
+.weather-slot b { color: #245848; }
+.weather-slot small { font-size: 12px; margin: 0; }
+
+/* 自动版本和原版并存，窄屏允许按钮与对照文字换行。 */
+.departure-review { width: 100%; min-width: 0; box-sizing: border-box; background: #fff; text-align: left; }
+.departure-review > summary { font-weight: 600; padding: 2px 0; }
+.departure-review .departure-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.departure-review .ant-btn { min-height: 32px; }
+.departure-day { padding: 8px 0; border-top: 1px solid #e6ebe8; }
+.departure-day > div { margin: 6px 0; }
+.departure-day small { padding-left: 10px; border-left: 2px solid #10b981; }

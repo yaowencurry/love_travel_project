@@ -1,0 +1,17 @@
+{
+  "n": 1613,
+  "key": "learn_walking",
+  "expected": "区分直线距离与步行路径",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查杭州酒店，2030-01-09 入住，2030-01-11 离店，2位成人一间房。"
+  ],
+  "text": "走路要多久？",
+  "prior_case": 1542,
+  "prior_key": "walking_distance",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "没有可步行路径时先明确起终点，直线距离不能直接换算成真实步行分钟。"
+  ]
+}

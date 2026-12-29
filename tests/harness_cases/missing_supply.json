@@ -1,0 +1,17 @@
+{
+  "n": 1596,
+  "key": "missing_supply",
+  "expected": "记住未核实的票况",
+  "quote": false,
+  "context": true,
+  "history": [
+    "看看西湖游船门票情况。"
+  ],
+  "text": "门票没查到该怎么排？",
+  "prior_case": 1548,
+  "prior_key": "ticket_unknown",
+  "answer": "查不到票，所以已经售罄。",
+  "values": [
+    "先保留原时段并列出免预约备选，未获得有效来源前不能判断售罄。"
+  ]
+}

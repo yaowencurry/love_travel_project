@@ -1,0 +1,32 @@
+{
+  "n": 1504,
+  "text": "已经取消预约，重新安排。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "我会结合这次行程的要求继续。",
+  "expected": "取消后释放时段",
+  "key": "undo_stop",
+  "quote": false,
+  "context": true,
+  "history": [
+    "我已预约14:30参观浙江省博物馆。"
+  ],
+  "values": [
+    "重新核实"
+  ]
+}

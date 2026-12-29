@@ -1,0 +1,17 @@
+{
+  "n": 1599,
+  "key": "learn_train_clock",
+  "expected": "发车变化后倒排出门",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查 2030-01-09 上海到杭州的列车，1位成人。"
+  ],
+  "text": "要几点出门？",
+  "prior_case": 1528,
+  "prior_key": "departure_clock",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "按已核实发车时刻倒推，出门时间需扣除进站和去车站两段时间。"
+  ]
+}

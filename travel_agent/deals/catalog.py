@@ -1,0 +1,43 @@
+"""按领域汇总比价策略。每次从原始报价重算，不覆盖来源。"""
+
+from .policies import (
+    arrival,
+    check,
+    comfort,
+    dates,
+    flight,
+    flight_plan,
+    hotel,
+    journey_cost,
+    mix,
+    pairs,
+    personal,
+    price,
+    rail,
+    replace,
+    stay_plan,
+    transit_plan,
+    wallet,
+    way,
+)
+
+rules = [
+    *price.rules,
+    *check.rules,
+    *hotel.rules,
+    *comfort.rules,
+    *pairs.rules,
+    *mix.rules,
+    *rail.rules,
+    *flight.rules,
+    *way.rules,
+    *journey_cost.rules,
+    *dates.rules,
+    *arrival.rules,
+    *wallet.rules,
+    *personal.rules,
+    *replace.rules,
+    *stay_plan.rules,
+    *transit_plan.rules,
+    *flight_plan.rules,
+]

@@ -1,0 +1,17 @@
+{
+  "n": 1616,
+  "key": "learn_payment",
+  "expected": "付款证据与估价分账",
+  "quote": false,
+  "context": true,
+  "history": [
+    "安排杭州周末旅行。"
+  ],
+  "text": "这笔钱算已付吗？",
+  "prior_case": 1545,
+  "prior_key": "no_payment",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "估价保留在预算内，只有用户明确报告已付款才记入实际开销。"
+  ]
+}

@@ -16,3 +16,7 @@ web/dist/
 # Environment
 .env
 .env.*
+!.env.example
+
+# Local runtime data
+.tmp/

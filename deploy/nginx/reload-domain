@@ -1,0 +1,7 @@
+#!/bin/sh
+# 仅在指定域名证书实际更新后校验并热加载，保留原有 IP 证书钩子。
+set -eu
+if [ "$RENEWED_LINEAGE" = /etc/letsencrypt/live/yaoshuming.cn ]; then
+    /usr/sbin/nginx -t
+    /usr/bin/systemctl reload nginx
+fi

@@ -1,0 +1,17 @@
+{
+  "n": 1617,
+  "key": "learn_closed",
+  "expected": "开放日不明时给出双方案",
+  "quote": false,
+  "context": true,
+  "history": [
+    "明天能去博物馆吗？"
+  ],
+  "text": "场馆不开门怎么办？",
+  "prior_case": 1549,
+  "prior_key": "opening_promise",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "为原活动准备同一时段的替补，标出最迟切换点，避免两份活动都计入预算。"
+  ]
+}

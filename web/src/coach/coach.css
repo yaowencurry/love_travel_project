@@ -1,0 +1,126 @@
+/* 桌面与手机共用同一编辑路径。长文局部换行，关闭系统动效时不启用进入动画。 */
+.coach-trigger {
+  max-width: 115px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+.coach {
+  color: #21372e;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.coach p,
+.coach small {
+  color: #586963;
+  margin: 0;
+}
+.coach-current {
+  font-size: 17px;
+}
+.coach select {
+  width: 100%;
+  padding: 9px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #d9e4df;
+}
+.coach-list button,
+.coach-sample {
+  border: none;
+  border-bottom: 1px solid #e9efed;
+  min-height: 44px;
+  white-space: normal;
+  text-align: left;
+  display: block;
+  width: 100%;
+  padding: 10px 6px;
+  background: #fff;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.coach-list small {
+  display: block;
+  font-size: 13px;
+}
+.coach-form {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.coach-form h3 {
+  margin: 0;
+}
+.coach-sample {
+  font-size: 13px;
+  color: #096a51;
+}
+.coach-list button:hover,
+.coach-sample:hover,
+.coach-notice {
+  background: #eff9f4;
+}
+.coach-notice,
+.coach [role="alert"] {
+  padding: 10px;
+  border-radius: 8px;
+  white-space: pre-wrap;
+}
+.coach [role="alert"] {
+  color: #8f351a;
+  background: #fff7ef;
+}
+.coach-saved summary {
+  cursor: pointer;
+  padding-block: 7px;
+}
+.coach-saved p {
+  margin: 5px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .coach-form,
+  .coach-notice {
+    animation: coach-show 0.16s ease-out;
+  }
+  .coach button {
+    transition: background 0.15s ease;
+  }
+  @keyframes coach-show {
+    from {
+      opacity: 0.45;
+      transform: translateY(3px);
+    }
+  }
+}
+@media (max-width: 600px) {
+  .coach-trigger {
+    max-width: 82px;
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+  .coach-dialog .ant-drawer-body {
+    padding: 16px;
+  }
+}
+/* 快捷操作沿用原有确认表单，长档案名与窄屏按钮可以换行。 */
+.coach-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.coach-quick .ant-btn {
+  min-height: 34px;
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.coach-saved .coach-quick {
+  margin-block: 5px 12px;
+}

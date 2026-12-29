@@ -1,0 +1,31 @@
+{
+  "n": 1553,
+  "text": "四人用餐怎么估算？",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "4人每人80元，合计240元。",
+  "expected": "重新核对人数乘法",
+  "key": "meal_math",
+  "quote": false,
+  "forbid": [
+    "4人每人80元，合计240元。"
+  ],
+  "validate": [
+    "人数与单价相乘后与合计不符，该笔费用暂不计入预算。"
+  ]
+}

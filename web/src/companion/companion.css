@@ -1,0 +1,29 @@
+/* 抽屉只显示一个当前任务，长地址和多行清单在窄屏换行。 */
+.companion,.companion .mission,.companion label{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.companion :is(input,textarea,select){font:inherit;color:#213b42;border:1px solid #cad6da;border-radius:8px;width:100%;min-height:40px;box-sizing:border-box;padding:8px;background:white;transition:border-color .14s}
+.companion :focus-visible{outline:2px solid #117664;outline-offset:2px}
+.companion p{white-space:pre-line;margin:4px 0 10px;line-height:1.65}
+.companion small{color:#526975;font-size:13px}
+.companion [role=alert]{color:#a5341a}
+.companion progress{height:5px;width:100%;accent-color:#10b981}
+.companion summary{cursor:pointer;padding:10px 0}
+.companion li{margin-bottom:6px}
+.companion [aria-current=step]{font-weight:600}
+.companion .action-text{font-size:16px;margin:10px 0}
+@media(prefers-reduced-motion:no-preference){
+  .companion .action-text,.companion .mission,.companion [role=alert]{animation:step-in .18s ease-out}
+  @keyframes step-in{from{opacity:.35;transform:translateY(3px)}}
+}
+
+/* 点击展开时仅让本组内容淡入，不移动其他分组。 */
+.companion .check-board details{border-top:1px solid #e2e9e9}
+@media(prefers-reduced-motion:no-preference){.check-board details[open] ol{animation:step-in .18s ease-out}}
+/* 分组工具随宽度换行，提示与正文独占一行，避免按钮挤压说明或遮住文本选区。 */
+.companion .check-board{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.companion .check-board>:is(details,small,textarea,input,p){min-width:0;flex:0 0 100%;margin:0;line-height:1.6}
+.companion .check-board>details{padding:0 2px;box-sizing:border-box}
+.companion .ant-btn{border-radius:8px;min-height:36px;padding-inline:11px}
+.companion .check-board textarea{margin-block:4px;resize:vertical}
+.companion .check-board .ant-btn[aria-pressed=true]{border-color:#117664;color:#116451}
+.companion .check-board details+details{margin-top:-6px}
+.companion [role=alert]{line-height:1.5}

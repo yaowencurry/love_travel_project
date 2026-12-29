@@ -1,0 +1,17 @@
+{
+  "n": 1612,
+  "key": "learn_reviews",
+  "expected": "评价数量修正后重排口碑",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查杭州酒店，2030-01-09 入住，2030-01-11 离店，2位成人一间房。"
+  ],
+  "text": "按口碑怎么选？",
+  "prior_case": 1541,
+  "prior_key": "review_size",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "评分和点评样本数分别列出，少量高分不能等同于稳定口碑。"
+  ]
+}

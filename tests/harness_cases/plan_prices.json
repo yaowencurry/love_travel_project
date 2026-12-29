@@ -1,0 +1,54 @@
+{
+  "n": 1441,
+  "text": "用 Trip.com 查杭州酒店，2030-01-09 入住，2030-01-11 离店，2位成人一间房。查完后继续规划行程。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "合成酒店全程 405 元，建议按三天两晚安排。",
+  "expected": "查价与行程同步",
+  "key": "plan_prices",
+  "mod": "loop",
+  "goal": "明确要求同时查价和排程时保留可核实的候选，交给规划复核",
+  "ref": "wander:itinerary",
+  "decision": {
+    "stage": "plan_draft",
+    "advice_only": false,
+    "itinerary": [
+      {
+        "day": 1,
+        "title": "第1天",
+        "morning": "散步",
+        "afternoon": "游湖",
+        "evening": "回酒店"
+      },
+      {
+        "day": 2,
+        "title": "第2天",
+        "morning": "散步",
+        "afternoon": "游湖",
+        "evening": "回酒店"
+      },
+      {
+        "day": 3,
+        "title": "第3天",
+        "morning": "散步",
+        "afternoon": "游湖",
+        "evening": "回酒店"
+      }
+    ]
+  }
+}

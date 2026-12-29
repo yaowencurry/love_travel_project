@@ -1,0 +1,17 @@
+{
+  "n": 1604,
+  "key": "learn_airport",
+  "expected": "机场更正后重查接送范围",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查 2030-01-09 上海到北京的航班，1位成人。"
+  ],
+  "text": "约接机要注意什么？",
+  "prior_case": 1533,
+  "prior_key": "airport_guard",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "先核实到达机场代码，再判断接机服务是否覆盖，不能沿用其他机场的价格。"
+  ]
+}

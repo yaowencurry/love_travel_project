@@ -1,0 +1,17 @@
+{
+  "n": 1605,
+  "key": "learn_terminal",
+  "expected": "核实航站楼后再约车",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查 2030-01-09 上海到北京的航班，1位成人。"
+  ],
+  "text": "送机车停哪里？",
+  "prior_case": 1534,
+  "prior_key": "terminal_guard",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "按实际航班出发航站楼确认下客区域，未披露的信息请向机场核实。"
+  ]
+}

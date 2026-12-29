@@ -1,0 +1,17 @@
+{
+  "n": 1619,
+  "key": "learn_overspend",
+  "expected": "超支后分层削减费用",
+  "quote": false,
+  "context": true,
+  "history": [
+    "这次总预算1000元。"
+  ],
+  "text": "怎么省钱？",
+  "prior_case": 1554,
+  "prior_key": "budget_math",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "先保护固定支出，按可替换项目的净节省额排序，重新加总后再判断达标。"
+  ]
+}

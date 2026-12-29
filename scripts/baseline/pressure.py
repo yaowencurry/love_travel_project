@@ -1,0 +1,52 @@
+"""根据已经完成的任务调整下一批的并行度。只控制排队，不改变题序、时限或评分。"""
+import asyncio
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+
+
+@dataclass
+class Window:
+    """小批开始，遇长尾或限流减半，一组稳定返回后再缓慢增加。"""
+    maximum: int
+    healthy: int = 0
+
+    def __post_init__(self):
+        if self.maximum < 1:
+            raise ValueError("并发数必须为正")
+        self.limit = min(self.maximum, 6)
+
+    def observe(self, calls):
+        # 不把工具慢、模型答错、业务拒绝当成网关故障。没有收到的请求也不能算健康样本。
+        if not calls:
+            return
+        slow = max(c["seconds"] for c in calls)
+        if slow >= 60 or any(c.get("status")==429 or not c.get("received") for c in calls):
+            self.limit = max(1, self.limit // 2)
+            self.healthy = 0
+        elif slow <= 25:
+            self.healthy += 1
+            if self.healthy >= max(3, self.limit):
+                self.limit = min(self.maximum, self.limit + 1)
+                self.healthy = 0
+        else:
+            self.healthy = 0
+
+
+class Admission:
+    """缩容时只等待在途请求完成，不能取消已经发生费用的任务。"""
+    def __init__(self, maximum: int):
+        self.window = Window(maximum)
+        self.active = 0
+        self.changed = asyncio.Condition()
+
+    @asynccontextmanager
+    async def slot(self):
+        async with self.changed:
+            await self.changed.wait_for(lambda: self.active < self.window.limit)
+            self.active += 1
+        try:
+            yield self.window.limit
+        finally:
+            async with self.changed:
+                self.active -= 1
+                self.changed.notify_all()

@@ -1,0 +1,32 @@
+{
+  "n": 1510,
+  "text": "帮我整理接送安排。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "我会结合这次行程的要求继续。",
+  "expected": "精简历史联系方式",
+  "key": "privacy_cut",
+  "quote": false,
+  "context": true,
+  "history": [
+    "接送联系 test@example.org 和 13800000000。"
+  ],
+  "values": [
+    "联系信息已隐藏"
+  ]
+}

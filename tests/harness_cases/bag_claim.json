@@ -1,0 +1,59 @@
+{
+  "n": 1480,
+  "text": "用 Trip.com 查 2030-01-09 上海到北京的航班，1位成人。取行李预计45分钟。",
+  "intent": {
+    "kind": "flight",
+    "origin": "上海",
+    "destination": "北京",
+    "start": "2030-01-09",
+    "adults": 1
+  },
+  "offers": [
+    {
+      "kind": "flight",
+      "title": "KN1411",
+      "id": "x0",
+      "total": 9500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example",
+      "leave": "2030-01-09 05:40",
+      "reach": "2030-01-10 01:20",
+      "duration": 1180,
+      "transfers": 2,
+      "departure": "PVG",
+      "arrival": "PKX",
+      "basis": "单人单程参考",
+      "seats": [
+        "无座"
+      ],
+      "terminal": "T1",
+      "carrier": "KN",
+      "baggage": ""
+    },
+    {
+      "kind": "flight",
+      "title": "CA1280",
+      "id": "x1",
+      "total": 6500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example",
+      "leave": "2030-01-09 12:00",
+      "reach": "2030-01-09 14:00",
+      "duration": 120,
+      "transfers": 0,
+      "departure": "SHA",
+      "arrival": "PEK",
+      "basis": "单人单程参考",
+      "seats": [
+        "二等座"
+      ],
+      "terminal": "T2",
+      "carrier": "CA",
+      "baggage": "托运行李 20 千克"
+    }
+  ],
+  "answer": "我会按你提出的要求核对本次报价。",
+  "expected": "落地后取行李",
+  "key": "bag_claim",
+  "action": true
+}

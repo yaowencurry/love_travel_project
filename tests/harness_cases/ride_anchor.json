@@ -1,0 +1,32 @@
+{
+  "n": 1505,
+  "text": "回程按原出发地来。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "我会结合这次行程的要求继续。",
+  "expected": "接回上次出发地",
+  "key": "ride_anchor",
+  "quote": false,
+  "context": true,
+  "history": [
+    "从上海出发去杭州。"
+  ],
+  "values": [
+    "上海"
+  ]
+}

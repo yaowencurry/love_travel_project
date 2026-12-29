@@ -1,0 +1,17 @@
+{
+  "n": 1611,
+  "key": "learn_district",
+  "expected": "片区变化后检查游览顺序",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查杭州酒店，2030-01-09 入住，2030-01-11 离店，2位成人一间房。"
+  ],
+  "text": "每天从酒店出发怎么走？",
+  "prior_case": 1540,
+  "prior_key": "hotel_address",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "以更正后的实际片区为锚点，先核实首末站路程，再决定是否调整游览次序。"
+  ]
+}

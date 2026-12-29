@@ -1,0 +1,32 @@
+{
+  "n": 1440,
+  "text": "用 Trip.com 查杭州酒店，2030-01-09 入住，2030-01-11 离店，2位成人一间房。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    },
+    {
+      "kind": "hotel",
+      "title": "湖滨客栈",
+      "id": "h32500",
+      "total": 32500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "合成酒店比湖滨客栈贵 120 元。",
+  "expected": "复算更换酒店的差价",
+  "key": "stay_diff"
+}

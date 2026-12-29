@@ -1,0 +1,17 @@
+{
+  "n": 1597,
+  "key": "learn_station",
+  "expected": "保留出发站核对要求",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查 2030-01-09 上海到杭州的列车，1位成人。"
+  ],
+  "text": "怎么去上车站？",
+  "prior_case": 1526,
+  "prior_key": "depart_guard",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "先从原班次读取完整站名再做接驳，不能用城市中心替代实际出发站。"
+  ]
+}

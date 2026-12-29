@@ -1,0 +1,28 @@
+{
+  "n": 1591,
+  "text": "看看西湖游船门票情况。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "查不到票，所以已经售罄。",
+  "expected": "制定无票备选",
+  "key": "ticket_plan",
+  "quote": false,
+  "ui": true,
+  "draft": "以滨水散步为替代方向，找不依赖门票的同区方案，先保留原活动。",
+  "input": "滨水散步"
+}

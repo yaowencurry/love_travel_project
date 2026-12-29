@@ -1,0 +1,17 @@
+{
+  "n": 1606,
+  "key": "learn_bags",
+  "expected": "含行李的票价比较",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查 2030-01-09 上海到北京的航班，1位成人。"
+  ],
+  "text": "机票哪张划算？",
+  "prior_case": 1535,
+  "prior_key": "baggage_guard",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "对比时单列行李费用和免费额度，未查到不能按零元或默认包含计算。"
+  ]
+}

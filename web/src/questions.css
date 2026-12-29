@@ -1,0 +1,131 @@
+/* 底部问题与输入共享同一个停靠位。只滚动选项内容，翻题与提交始终可达。 */
+.thread-app .batch-decision-card .ant-card-body{padding:12px 16px;gap:6px}
+.thread-app .decision-card-header,.thread-app .question-nav{display:flex;align-items:center;gap:8px}
+.thread-app .decision-card-header strong{font-size:15px;color:var(--ink);overflow-wrap:anywhere}
+.thread-app .decision-card-header small,.thread-app .choice-row small{margin-left:9px;font-size:12px;font-weight:400;color:var(--action)}
+.thread-app .decision-count{background:white;border:0;font-size:12px;color:var(--soft);cursor:pointer;max-width:185px;text-overflow:ellipsis}
+.thread-app .question-body:not([hidden]){display:flex;flex-direction:column;gap:8px;max-height:min(54dvh,510px);min-height:0}
+.thread-app .decision-item-card{min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:7px;background:white;border:0;padding:2px;border-radius:0}
+.thread-app .decision-item-card>*{flex-shrink:0}
+.thread-app .decision-item-summary{font-size:13px;color:#677169;line-height:1.55}
+.thread-app .decision-option-list{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+.thread-app .choice-row{font:inherit;font-size:14px;color:var(--ink);display:flex;align-items:center;gap:11px;padding:8px 10px;width:100%;min-height:38px;border:none;border-radius:8px;background:white;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.thread-app .choice-row:hover{background:#f5f6f5}
+.thread-app .choice-row[aria-pressed=true]{background:#edf5f1}
+.thread-app .choice-row .anticon{margin-left:auto;color:var(--action)}
+.thread-app .choice-key{display:grid;place-items:center;flex:none;border:1px solid #dadddb;border-radius:5px;background:#fff;width:21px;height:21px;color:var(--soft);font-size:12px}
+.thread-app .decision-item-card textarea.ant-input{font:inherit;line-height:1.65;font-size:14px;border-radius:8px;padding:8px 10px;resize:none}
+.thread-app .decision-item-card>.ant-btn{align-self:flex-start}
+.thread-app .decision-item-card summary,.thread-app .question-body summary{font-size:12px;color:var(--soft);cursor:pointer}
+.thread-app .decision-item-card .date-range-control{padding:0;border:none;background:none}
+.thread-app .decision-item-card .date-range-group{display:flex;gap:10px;align-items:center}
+.thread-app .date-picker-input{width:148px}
+.thread-app .date-range-group .period-toggle{width:120px}
+.thread-app .decision-inline-composer{background:none;border:none;border-top:1px solid #eff0ef;border-radius:0;padding:9px 0 0}
+.thread-app .decision-inline-composer>.ant-space{flex:none}
+.thread-app .decision-inline-composer .ant-btn-link{color:var(--soft);font-size:12px}
+.thread-app .decision-inline-composer .ant-btn-primary{height:34px;box-shadow:none}
+.thread-app .decision-nav-button{border:none;box-shadow:none}
+.thread-app .question-body details[open]{max-height:16dvh;overflow:auto}
+.thread-app :is(button,select,summary):focus-visible{outline:2px solid #248468;outline-offset:-2px}
+@media(max-width:760px){
+  .travel-layout.thread-app{display:flex;flex-direction:column}
+  .thread-app .travel-sidebar{flex:none;height:auto;overflow:visible;padding:8px 12px;border:0;background:white}
+  .thread-app .travel-sidebar-head{gap:6px;padding:0}
+  .thread-app .travel-brand{padding:0}
+  .thread-app .travel-sidebar-head>.ant-btn{padding:0 6px;font-size:12px}
+  .thread-app .sidebar-plan-section.mobile-open{position:absolute;top:100%;left:0;right:0;background:white;padding:8px 14px;box-shadow:0 14px 18px #18271f0d;border-bottom:1px solid var(--edge)}
+  .thread-app .codex-shell{height:auto;flex:1}
+  /* 手机首页保留顶栏中的城市和个人中心，菜单已由上方行程栏提供。 */
+  .thread-app.landing .codex-topbar{display:flex;gap:6px;min-height:44px}
+  .thread-app .toggle-rail,.thread-app .stage-pill{display:none}
+  .thread-app .codex-topbar{padding:0 14px;min-height:40px}
+  .thread-app .thread-content{padding:14px 0 24px}
+  .thread-app .thread-dock{width:calc(100% - 24px);padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  .thread-app .conversation-stream{padding-inline:16px;scrollbar-gutter:auto}
+  .thread-app .message-list{gap:18px}
+  .thread-app .trip-starters{gap:4px}
+  .thread-app .trip-starters .ant-btn{font-size:12px;gap:4px;padding-inline:7px}
+  .thread-app .batch-decision-card .ant-card-body{padding:10px}
+  .thread-app .decision-count{max-width:134px}
+  .thread-app .decision-item-card .date-range-group{gap:5px}
+  .thread-app .date-range-group .period-toggle{width:106px;flex:none}
+  .thread-app .date-range-group .date-picker-input{flex:1;min-width:0}
+  .thread-app .decision-inline-composer .ant-btn-link{padding-inline:3px}
+  .thread-app .decision-item-card textarea.ant-input,.thread-app .ask-box textarea.ant-input{font-size:16px}
+}
+@media(max-height:600px){
+  .thread-app.landing .conversation-stream{margin-top:18px}
+  .thread-app.landing .codex-shell{overflow:auto}
+  .thread-app .question-body:not([hidden]){max-height:49dvh}
+}
+@media(prefers-reduced-motion:no-preference){
+  .thread-app .message-row:last-child,.thread-app .trip-file,.thread-app .batch-decision-card,.thread-app .question-body:not([hidden]){animation:thread-arrive .18s ease-out}
+  @keyframes thread-arrive{from{opacity:.35;translate:0 4px}}
+}
+/* 跳题保留原生菜单和已答状态，收起按钮与计数分离，避免题名在两处截断。 */
+.question-position{position:relative;color:#636b66;font:13px/28px system-ui;padding:0 7px;white-space:nowrap;cursor:pointer}
+.question-position:hover,.question-position:focus-within{background:#f0f3f1;border-radius:6px}
+.question-position .decision-count{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.thread-app .date-range-group .period-toggle .ant-radio-button-wrapper{min-width:0;padding:0 5px;display:flex;align-items:center;justify-content:center}
+.thread-app .date-range-group .period-toggle{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.thread-app .date-range-control .date-picker-input.ant-picker{max-width:240px}
+.thread-app .decision-inline-composer{flex-direction:row;align-items:center}
+.thread-app .decision-inline-composer .decision-actions{width:auto}
+.thread-app .decision-item-card>.reset-answer{padding:0;height:18px;font-size:12px;color:var(--soft)}
+.thread-app .question-body .decision-error{color:#ac431c}
+@media(max-width:760px){
+  .thread-app .date-range-control .date-picker-input.ant-picker{width:0;max-width:none;flex:1}
+  .thread-app .date-range-group .date-range-label{flex:none}
+  .thread-app .date-range-group .period-toggle{flex:0 0 108px;width:108px}
+  .thread-app .question-body:not([hidden]){max-height:47dvh}
+  .thread-app .decision-inline-composer .ant-btn-primary{font-size:13px;padding:0 12px}
+  .thread-app .decision-inline-composer .decision-actions{gap:3px!important}
+}
+
+/* 回复中的方案入口与可移除的偏好使用同一语义色，只有底部的主按钮会发送。 */
+.thread-app .compare-plans{color:var(--action);padding:0;margin-top:6px}
+.plan-comparison section{padding-block:18px;border-bottom:1px solid #e9ecea;overflow-wrap:anywhere}
+.plan-comparison section:first-child{padding-top:0}
+.plan-comparison h4{margin:0;font-size:16px}
+.plan-comparison small{color:#08684c;font-size:12px;margin-left:8px}
+.plan-comparison p{margin:8px 0;line-height:1.7}
+.plan-comparison .plan-tradeoff{color:#636c66}
+.plan-comparison section>div,.attached-plan,.unsent-note{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.attached-plan,.unsent-note{font-size:13px;overflow-wrap:anywhere;color:var(--action);background:#f4f7f5;padding:5px 9px;border-radius:8px}
+.unsent-note>span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.attached-plan button,.unsent-note button{flex:none}
+@media(prefers-reduced-motion:no-preference){
+  .thread-app .choice-row{transition:background-color .14s ease,transform .14s ease}
+  .thread-app .choice-row:active{transform:scale(.992)}
+  .thread-app .choice-row .anticon,.thread-app .attached-plan{animation:choice-in .18s ease-out}
+  @keyframes choice-in{from{opacity:0;translate:0 3px}to{opacity:1;translate:0 0}}
+}
+
+/* 问题和直接回复共用底部位置。点击切换时只替换编辑器，不叠加输入区域。 */
+.thread-app .direct-reply{border:1px solid var(--edge);border-radius:14px;background:white;padding:10px 14px;box-shadow:0 3px 16px #14241908}
+.thread-app .direct-reply :is(header,footer){display:flex;align-items:center;justify-content:space-between;gap:8px}
+.thread-app .direct-reply :is(header button,footer .ant-btn-link){font-size:13px;color:var(--action);padding-inline:4px}
+.thread-app .direct-reply small{color:var(--soft);font-size:12px}
+.thread-app .direct-reply textarea.ant-input{font-size:16px;line-height:1.65;resize:none;padding:8px 4px}
+.thread-app .direct-switch{color:var(--action);font-size:13px;padding-inline:4px}
+.thread-app .question-nav{gap:4px}
+.thread-app .message-bubble .copy-reply{color:var(--soft);margin:4px 0 0 -4px}
+@media(hover:hover) and (pointer:fine){
+  .thread-app .message-row:not(:last-child) .copy-reply:not(:focus-visible){opacity:0}
+  .thread-app .message-row:not(:last-child):hover .copy-reply:not(:focus-visible){opacity:1}
+}
+@media(prefers-reduced-motion:no-preference){
+  .thread-app .direct-reply{animation:thread-arrive .16s ease-out}
+  .thread-app .copy-reply{transition:opacity .12s ease-out}
+}
+
+/* 小屏上标题和操作分行，避免长问句被计数与直接回复按钮挤成三四行。 */
+@media(max-width:410px){
+  .thread-app .decision-card-header{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+  .thread-app .decision-card-header strong{line-height:1.45}
+  .thread-app .decision-card-header .question-nav{width:100%;min-width:0;justify-content:flex-end}
+  .thread-app .question-nav .direct-switch{order:-1;margin-right:auto;font-size:13px;padding-left:0}
+  .thread-app .question-nav .ant-btn{min-height:30px}
+  .thread-app .question-nav .question-position{line-height:30px}
+}

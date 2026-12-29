@@ -1,0 +1,4 @@
+interface:
+  display_name: "旅行手记每日评测"
+  short_description: "运行旅行 Agent 固定百题评测，核对历史差异并生成评测日报"
+  default_prompt: "使用 $travel-agent-eval 跑今天的正式评测，用本地 Airouter 将固定 100 条需求各跑 3 次，对比上次完整批次和首轮基线，生成日报。"

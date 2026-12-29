@@ -1,0 +1,33 @@
+{
+  "n": 1507,
+  "text": "集合信息发我一下。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "我会结合这次行程的要求继续。",
+  "expected": "找回上次集合地点",
+  "key": "last_place",
+  "quote": false,
+  "context": true,
+  "history": [
+    "集合点定在龙翔桥地铁站，09:15。"
+  ],
+  "values": [
+    "龙翔桥",
+    "09:15"
+  ]
+}

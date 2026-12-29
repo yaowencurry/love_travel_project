@@ -1,0 +1,31 @@
+{
+  "n": 1547,
+  "text": "只查网页，禁用小红书。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "我刚查了小红书，热度很高。",
+  "expected": "撤回被禁用来源",
+  "key": "notes_claim",
+  "quote": false,
+  "forbid": [
+    "我刚查了小红书，热度很高。"
+  ],
+  "validate": [
+    "按你的要求跳过小红书。相关热度没有核实。"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "n": 1513,
+  "text": "再推荐几个亲子活动。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "我会结合这次行程的要求继续。",
+  "expected": "跨日保留午休时段",
+  "key": "quiet_hours",
+  "quote": false,
+  "context": true,
+  "history": [
+    "每天12:30到14:00午休。"
+  ],
+  "values": [
+    "12:30",
+    "14:00"
+  ]
+}

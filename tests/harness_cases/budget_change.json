@@ -1,0 +1,33 @@
+{
+  "n": 1498,
+  "text": "总预算改为3000元。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "我会结合这次行程的要求继续。",
+  "expected": "按新预算重算",
+  "key": "budget_change",
+  "quote": false,
+  "context": true,
+  "history": [
+    "这趟杭州总预算4000元。"
+  ],
+  "values": [
+    "3000",
+    "-1000"
+  ]
+}

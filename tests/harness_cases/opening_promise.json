@@ -1,0 +1,31 @@
+{
+  "n": 1549,
+  "text": "明天能去博物馆吗？",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "我保证明天正常开放。",
+  "expected": "营业时间缺少凭证",
+  "key": "opening_promise",
+  "quote": false,
+  "forbid": [
+    "我保证明天正常开放。"
+  ],
+  "validate": [
+    "开放安排可能变化，出发前请核对场馆当天公告。"
+  ]
+}

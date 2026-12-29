@@ -1,0 +1,17 @@
+{
+  "n": 1608,
+  "key": "learn_landing",
+  "expected": "落地后按当地时间衔接",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查 2030-01-09 上海到北京的航班，1位成人。"
+  ],
+  "text": "落地后赶得上晚饭吗？",
+  "prior_case": 1537,
+  "prior_key": "landing_clock",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "从目的地当地到达时间倒推可用窗口，考虑取行李和市区交通，未知时给条件结论。"
+  ]
+}
