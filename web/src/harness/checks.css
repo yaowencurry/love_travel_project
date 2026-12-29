@@ -1,12 +1,35 @@
-/* 原生可折叠区域支持键盘、触控和读屏，警告同时给出文字。 */
-.harness-details{font-size:13px;line-height:1.6;margin:8px 0;border:1px solid #e3e8e5;border-radius:8px;background:#fff;overflow-wrap:anywhere;max-width:100%;color:#34433e}
-.harness-details summary{padding:10px 12px;min-height:42px;cursor:pointer;color:#176652}
-.harness-details summary span{padding-left:5px;font-variant-numeric:tabular-nums;color:#59635f}
-.harness-details[data-risk=true] summary{color:#924b12}
-.harness-details ul{list-style:none;margin:0;padding:0 12px}
-.harness-details li{border-top:1px solid #edf0ee;padding:9px 0}
-.harness-details summary:focus-visible{outline:2px solid #10b981;outline-offset:-2px}
-@media(prefers-reduced-motion:no-preference){.harness-details[open] ul{animation:checks-in .16s ease-out}@keyframes checks-in{from{opacity:.4;transform:translateY(-2px)}}}
+/* 原生 details 保留键盘和读屏行为。收起时跟随文字宽度，与复制回复并排，不给整行画框。 */
+.harness-details{
+  max-width:100%;margin:4px 0 0;color:#34433e;font-size:13px;line-height:1.6;overflow-wrap:anywhere
+}
+.harness-details:not([open]){display:inline-block;vertical-align:middle;margin-right:10px;max-width:calc(100% - 40px)}
+.thread-app .message-bubble .harness-details:not([open]) + .copy-reply{vertical-align:middle;margin-left:0}
+/* 限定到核对入口，避免对话区通用 summary 的 padding 把箭头挤到边缘。 */
+.harness-details > summary:first-child{
+  display:flex;align-items:center;gap:7px;width:fit-content;max-width:100%;min-height:34px;
+  padding:5px 7px;box-sizing:border-box;border-radius:6px;list-style:none;
+  color:#59655f;cursor:pointer;font-variant-numeric:tabular-nums
+}
+.harness-details > summary::-webkit-details-marker{display:none}
+.harness-details > summary span{min-width:0}
+.harness-details > summary::after{
+  content:"";flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+  transform:translateY(-2px) rotate(45deg)
+}
+.harness-details[open] > summary::after{transform:translateY(2px) rotate(225deg)}
+.harness-details > summary:hover,.harness-details[open] > summary{background:#f4f6f5;color:#176652}
+.harness-details[data-risk=true] > summary{color:#924b12}
+.harness-details > summary:focus-visible{outline:2px solid #10b981;outline-offset:-2px}
+/* 展开后内容与标题对齐。分隔线只出现在相邻两项之间。 */
+.harness-details ul{list-style:none;margin:6px 0 0 7px;padding:0 12px;border-left:2px solid #e3e8e5}
+.harness-details li{padding:4px 0}
+.harness-details li + li{border-top:1px solid #edf0ee;margin-top:4px;padding-top:8px}
+@media(max-width:600px),(pointer:coarse){.harness-details > summary:first-child{min-height:42px}}
+@media(prefers-reduced-motion:no-preference){
+  .harness-details > summary::after{transition:transform .16s ease-out}
+  .harness-details[open] ul{animation:checks-in .16s ease-out}
+  @keyframes checks-in{from{opacity:.4;transform:translateY(-2px)}}
+}
 /* 核对区与主提交按钮分开，次要操作不抢焦点。 */
 .harness-action button,.harness-action input{font:inherit;min-height:40px;border:1px solid #d6e2de;border-radius:8px;background:white;padding:5px 10px;color:#176652;margin:6px 6px 0 0;max-width:100%;box-sizing:border-box}
 .harness-action button{cursor:pointer}

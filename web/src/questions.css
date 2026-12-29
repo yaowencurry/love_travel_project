@@ -129,3 +129,30 @@
   .thread-app .question-nav .ant-btn{min-height:30px}
   .thread-app .question-nav .question-position{line-height:30px}
 }
+
+/* 春节日期和公历范围放在同一个按钮内。窄屏将标题单独放一行，两个出发日并排。 */
+.thread-app .festival-options{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px}
+.thread-app .festival-options .ant-btn{height:auto;min-height:36px;padding:5px 10px;font-size:13px;gap:6px;box-shadow:none}
+.thread-app .festival-options .ant-btn span:last-child{font-size:12px;font-variant-numeric:tabular-nums}
+.thread-app .festival-options .ant-btn[aria-pressed=true]{color:var(--action);border-color:var(--action);background:#eef9f5}
+@container (max-width: 495px){
+  .thread-app .festival-options strong{flex-basis:100%}
+  .thread-app .festival-options .ant-btn{flex:1;flex-direction:column;gap:0;padding:4px}
+}
+/* 日期浮层挂在 body 下，仅调整旅行日期面板。按行留出节日空间，同一周公历数字对齐。 */
+.trip-date-calendar .ant-picker-date-panel .ant-picker-content td{padding:2px 0;vertical-align:top}
+.trip-date-calendar .ant-picker-date-panel .ant-picker-cell .lunar-day{
+  width:100%;height:auto;min-height:34px;padding-bottom:2px;line-height:18px;vertical-align:top;font-variant-numeric:tabular-nums
+}
+/* 中秋和国庆等同日节名分行，避免挤入相邻的日期格。 */
+.trip-date-calendar .lunar-day small,.trip-date-calendar .lunar-day strong{display:block;font-size:11px;line-height:14px}
+.trip-date-calendar .ant-picker-cell-in-view:not(.ant-picker-cell-selected) .lunar-day small{color:#68716b}
+.trip-date-calendar .ant-picker-cell-in-view:not(.ant-picker-cell-selected) .lunar-day strong{color:#087458}
+.trip-date-calendar .lunar-day strong{font-weight:600;white-space:nowrap;letter-spacing:-.4px}
+/* 在窄屏覆盖浮层按输入框右端对齐的内联坐标，给七列日期和月份导航留足空间。 */
+@media(max-width:380px){
+  .ant-picker-dropdown.trip-date-calendar{left:6px!important;right:auto!important}
+  .trip-date-calendar .ant-picker-panel{width:calc(100vw - 12px)}
+  .trip-date-calendar .ant-picker-date-panel,.trip-date-calendar .ant-picker-body .ant-picker-content{width:100%}
+  .trip-date-calendar .ant-picker-date-panel .ant-picker-body{padding-inline:6px}
+}

@@ -1,6 +1,6 @@
 import { controlPlanning } from "../api";
 import type { ControlEvent } from "../types";
-import { BulbOutlined, DownOutlined, PauseOutlined, CaretRightOutlined } from "@ant-design/icons";
+import { DownOutlined, PauseOutlined, CaretRightOutlined } from "@ant-design/icons";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { reasoningParagraphs, type ReasoningRun, type planningProgress } from "../selectors/planningProgress";
 import "./planningProgress.css";
@@ -76,29 +76,22 @@ export function PlanningProgress({ view, session, message, disconnected, onContr
     }
   }
   const [all,expand]=useState(false);
-  const [showSteps, setShowSteps] = useState(false);
-  const [showText, setShowText] = useState(false);
+  // 输入、工具调用和结果整理共用同一个入口。事件到达时不替用户开关面板。
+  const [expanded, setExpanded] = useState(false);
   const panelId = useId();
   const run = view.active?.text.trim() ? view.active : undefined;
-  const streaming = run?.state === "streaming" && !disconnected && !paused;
+  const status = disconnected ? "正在重连" : view.step;
   return <section className="active-stage live-planning" aria-label="实时规划进度">
-    <div className="live-heading">
-      {run && <button type="button" className="reasoning-toggle" aria-label={streaming ? "思考中，规划思考过程" : "规划思考过程"}
-        aria-expanded={showText} aria-controls={panelId} onClick={() => setShowText(open => !open)}>
-        <BulbOutlined className={streaming ? "thinking-bulb" : undefined} aria-hidden />
-        {streaming ? "思考中" : "思考过程"}
-        <DownOutlined className="reasoning-chevron" aria-hidden />
-      </button>}
-      <div className="live-status">
-        {!run && !disconnected && !paused && <span className="stage-dot running" aria-hidden="true" />}
-        <span role="status" className={streaming ? "thinking-label" : undefined}>{view.step}</span>
+    <div className="live-heading" data-state={disconnected ? "offline" : paused ? "paused" : "running"}>
+      <button type="button" className="reasoning-toggle" aria-label={status + "，" + (expanded ? "收起" : "展开") + "规划详情"}
+        aria-expanded={expanded} aria-controls={panelId} onClick={() => setExpanded(open => !open)}>
+        <span className="planning-indicator" aria-hidden="true" />
+        <span role="status" className="live-status">{status}</span>
         <Elapsed key={view.startedAt} startedAt={view.startedAt} pausedAt={view.pausedAt} pausedMs={view.pausedMs} />
-      </div>
-      <div className="live-actions">
-        <button type="button" aria-expanded={showSteps} onClick={() => setShowSteps(open => !open)}>
-          {showSteps ? "收起步骤" : "展开步骤"}
-        </button>
-        {message && view.controlId && <button type="button" className={paused ? "resume-planning" : undefined}
+        <DownOutlined className="reasoning-chevron" aria-hidden />
+      </button>
+      {message && view.controlId && <div className="live-actions">
+        <button type="button" className={paused ? "resume-planning" : undefined}
           aria-label={busy ? busy + "中" : action + "规划"} disabled={!!busy}
           onKeyDown={event => {
             // 按住回车或空格不应在服务器回包后连续切换暂停和恢复。
@@ -107,23 +100,27 @@ export function PlanningProgress({ view, session, message, disconnected, onContr
           onClick={event => { if (event.detail <= 1) void togglePlanning(); }}>
           {paused ? <CaretRightOutlined aria-hidden /> : <PauseOutlined aria-hidden />}
           {busy ? busy + "中…" : action}
-        </button>}
-      </div>
+        </button>
+      </div>}
     </div>
     {failed && failed === view.controlId && <small role="alert">{action}失败，请核对进度后重试</small>}
-    {disconnected && <small role="status">进度连接中断，正在尝试重连</small>}
-    {run && <div className="live-reasoning" id={panelId} hidden={!showText}>
-      {showText && <ReasoningText key={run.run_id} run={run} live />}
-    </div>}
-    {showSteps && <div className="live-steps">
-      <div>{view.goal}</div>
-      {view.nextStep&&<div><span>下一步</span>{view.nextStep}</div>}
-      {view.evidence.slice(all?0:-2).map(([label, text]) =>
-        <div key={label}><span>{label}</span>{text}</div>)}
-      {view.evidence.length>2&&<button type="button" aria-expanded={all} onClick={()=>expand(!all)}>
-        {all?"仅看最近两条":"查看全部 "+view.evidence.length+" 条依据"}
-      </button>}
-    </div>}
+    {/* 先展示本阶段目标和已有依据，再展示可回看的公开文字。收起时不挂载长文本。 */}
+    <div id={panelId} className="planning-details" hidden={!expanded}>
+      {expanded && <>
+        <div className="live-steps">
+          <div><span>目标</span>{view.goal}</div>
+          {view.nextStep&&<div><span>下一步</span>{view.nextStep}</div>}
+          {view.evidence.slice(all?0:-2).map(([label, text]) =>
+            <div key={label}><span>{label}</span>{text}</div>)}
+          {view.evidence.length>2&&<button type="button" aria-expanded={all} onClick={()=>expand(!all)}>
+            {all?"仅看最近两条":"查看全部 "+view.evidence.length+" 条依据"}
+          </button>}
+        </div>
+        {run && <div className="live-reasoning">
+          <ReasoningText key={run.run_id} run={run} live />
+        </div>}
+      </>}
+    </div>
 
   </section>;
 }

@@ -5,6 +5,7 @@ import type { KeyboardEvent } from "react";
 import { Button, Card, Input, Space, Typography } from "antd";
 import { CheckOutlined, LeftOutlined, DownOutlined, UpOutlined, ArrowUpOutlined } from "@ant-design/icons";
 import { DateRangeDecisionControl, parseDateRangeAnswer } from "./DecisionDates";
+import type { FestivalHint } from "../selectors/springFestival";
 import { downloadText } from "../downloadText";
 import { CalendarDates } from "./CalendarPicker";
 import { leaveSavingWindow, nextTripWindow, overlappingTrips, weekdayLeave } from "../selectors/tripDuration";
@@ -29,6 +30,7 @@ const { Text } = Typography;
 const { TextArea } = Input;
 
 interface Props {
+  festival?: FestivalHint;
   latestButton?: React.ReactNode;
   preference?: string;
   unsent: string;
@@ -40,10 +42,10 @@ interface Props {
   answers: Record<string, DecisionAnswer>;
   loading: boolean;
   onAnswersChange: (value: Record<string, DecisionAnswer>) => void;
-  onSubmit: (message: string) => void;
+  onSubmit: (message: string, researchScope?: "public" | "rates") => void;
 }
 
-export function DecisionCard({ latestButton, preference, unsent, changeDraft, onUseUnsent, decision, otherPlans, storageKey, answers, loading, onAnswersChange, onSubmit }: Props) {
+export function DecisionCard({ festival, latestButton, preference, unsent, changeDraft, onUseUnsent, decision, otherPlans, storageKey, answers, loading, onAnswersChange, onSubmit }: Props) {
   const [saved, setSaved] = useState(() => {
     try { return storageKey ? sessionStorage.getItem(storageKey) : null; }
     catch { return null; }
@@ -122,6 +124,7 @@ export function DecisionCard({ latestButton, preference, unsent, changeDraft, on
         selectedOptions: answers[itemId]?.selectedOptions,
         custom: answers[itemId]?.custom ?? "",
         dateRange: answers[itemId]?.dateRange,
+        researchScope: answers[itemId]?.researchScope,
         ...patch
       }
     });
@@ -148,7 +151,13 @@ export function DecisionCard({ latestButton, preference, unsent, changeDraft, on
       setSubmitError(firstUnanswered === activeIndex ? "请先选择一个选项或输入补充说明。" : "");
       return;
     }
-    if (submission) onSubmit(submission);
+    if (!submission) return;
+    // 只有本次目的地确认主动勾选了查询，才附带授权。普通回答沿用单参数提交。
+    if (activeItem.topic === "destination" && currentAnswer?.researchScope) {
+      onSubmit(submission, currentAnswer.researchScope);
+      return;
+    }
+    onSubmit(submission);
   }
 
   function submitOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -281,6 +290,7 @@ export function DecisionCard({ latestButton, preference, unsent, changeDraft, on
           {activeItem.input_type === "date_range" ? (
             <DateRangeDecisionControl
               key={activeItem.id}
+              festival={festival}
               value={activeAnswer.dateRange ?? parseDateRangeAnswer(activeAnswer.selected)}
               onChange={(dateRange) => updateAnswer(activeItem.id, { dateRange, selected: formatDateRangeAnswer(dateRange) })}
             />
@@ -337,6 +347,16 @@ export function DecisionCard({ latestButton, preference, unsent, changeDraft, on
             onClick={() => updateAnswer(activeItem.id, {
               dateRange:pasted, selected:formatDateRangeAnswer(pasted), custom:"",
             })}>转到日历核对</Button>}
+          {/* 公开地名检索与按入住人查价分开授权，不预选。勾选不发送，也不替用户选择目的地。 */}
+          {activeItem.topic==="destination" && <div className="trip-research-options">
+            <label><input type="checkbox" checked={!!activeAnswer.researchScope} disabled={loading}
+              onChange={e=>updateAnswer(activeItem.id,{researchScope:e.target.checked?"public":undefined})}/>
+              查询住宿位置、大众点评餐厅和门票</label>
+            {activeAnswer.researchScope && <label><input type="checkbox" disabled={loading}
+              checked={activeAnswer.researchScope==="rates"}
+              onChange={e=>updateAnswer(activeItem.id,{researchScope:e.target.checked?"rates":"public"})}/>
+              也查房价（向 trivago、Brek 提供目的地、日期、人数和儿童年龄）</label>}
+          </div>}
           {submitError ? <Text role="alert" className="decision-error">{submitError}</Text> : null}
           {previous && JSON.stringify(previous) !== JSON.stringify(activeAnswer) &&
             <Button type="link" size="small" disabled={loading} onClick={() => {

@@ -40,10 +40,15 @@ class Admission:
         self.changed = asyncio.Condition()
         self.disconnects = 0
         self.stopped = False
+        self.schema_rejected = False
 
     def observe(self, calls):
         """按完成的任务计数，单任务内部重连不能重复计数。停发后只排空在途任务。"""
         self.window.observe(calls)
+        # 响应协议由整批共用，首个明确拒绝立即停止派发。普通 400 不推断成全局故障。
+        if any(c.get("schema_rejected") for c in calls):
+            self.schema_rejected = self.stopped = True
+            return
         # 只对整个任务都未收到响应的连接故障熔断。读超时或模型答错仍保留原始评分。
         if calls and all(not c.get("received") and (c.get("cause") in {"ConnectTimeout", "ConnectError"}
                          or c.get("status") in {401, 402, 403}) for c in calls):

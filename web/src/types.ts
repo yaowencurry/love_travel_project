@@ -13,6 +13,7 @@ export interface ChatMessage {
   checks?: import("./harness/Checks").Check[];
   results?: import("./deals/types").Results | null;
   /** 仅由服务端本轮核对的地图地点生成。与历史可订报价分开，不能直接加入预算。 */
+  review_links?: import("./deals/hotelLinks").HotelReviewLink[];
   nearby_hotels?: import("./deals/hotelLinks").HotelPlace[];
   suggestions?: { name: string; task: string; tags: string[]; primary?: boolean }[];
   id: string;
@@ -210,7 +211,27 @@ export interface PlanScores {
   };
 }
 
+/** 由服务端按真实来源组装。单价、人均和同一房间的全程价均不代表已选支出。 */
+export interface RouteReference {
+  name:string;
+  detail:string;
+  source:string;
+  reason?:string;
+  url?:string|null;
+}
+export interface RouteServices {
+  checked:string;
+  stays:RouteReference[];
+  dining:RouteReference[];
+  // 旧存档只有全程同城备选，缺少餐次的记录不推测其适用日期。
+  meals?:{day:number;meal:"lunch"|"dinner";context:string;options:RouteReference[]}[];
+  tickets:{day:number;place:string;offer?:RouteReference|null}[];
+  stay_note:string;
+  dining_note:string;
+  ticket_note:string;
+}
 export interface AgentSnapshot {
+  travel_services?:RouteServices|null;
   stage: AgentStage;
   summary: string;
   itinerary: DayPlan[];

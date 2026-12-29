@@ -5,6 +5,7 @@ import re
 
 from .agent_models import AgentEvent, AgentSession
 from .dianping import Dianping, DiningQuery, DiningResult
+from .turn_intent import TurnIntent
 from .research_policy import allows_research
 from .weather_route import KNOWN
 from .weather import destination as resolved_city
@@ -24,6 +25,20 @@ DINING_POLICY = (
     "不可拼接不同店铺的菜品、价格和评分。人均仅供参考，不代表全团餐费。"
     "缺失信息保留待核实，不猜排队、距离或营业状态。查询失败时说明原因，不能声称查到了点评结果。"
 )
+
+
+def unavailable_dining(intent: TurnIntent | None, result: DiningResult) -> str | None:
+    """仅找店且没有可用门店时，直接解释工具状态和待核条件，无需再生成或审核一轮空推荐。"""
+    if (not intent or intent.mode != "advice" or not intent.lookup_only or not intent.access.dining
+            or intent.dining_city != result.query.city or result.state == "found" or result.shops
+            or intent.pricing.action != "none" or intent.pricing.kinds or intent.access_comparison
+            or intent.notes_query or intent.forecast_start):
+        return None
+    labels = {"openingHours": f"{intent.dining_time or '指定时间'}是否营业", "highChair": "儿童椅",
+              "allergenInfo": "过敏原及交叉接触风险", "veganInfo": "纯素及蛋奶成分"}
+    conditions = "、".join(dict.fromkeys(labels[key] for key in intent.dining_required))
+    missing = f"无法核实同一门店的{conditions}。" if conditions else ""
+    return result.summary + missing + "暂不推荐具体门店。"
 
 
 def dining_query(history: list[str], route: list[str], destination: str) -> DiningQuery | None:

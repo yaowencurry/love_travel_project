@@ -1,4 +1,6 @@
-"""H11–H15。固定双平台的公开结构，独立于真实报价和固定百题。"""
+"""H11–H16。固定双平台的公开结构及汇率，独立于真实报价和固定百题。"""
+from datetime import date
+from decimal import Decimal
 from unittest.mock import AsyncMock, Mock
 
 import httpx
@@ -8,7 +10,7 @@ from tests.test_hotel_followup import QUESTION, family
 from travel_agent.agent_models import AgentSession
 from travel_agent.budget_intent import BudgetState
 from travel_agent.context_builder import AgentStageContext
-from travel_agent.deals import brek, client, dialogue, hotel_comparison, nearby_stays, trivago
+from travel_agent.deals import brek, client, dialogue, hotel_comparison, hotel_fx, nearby_stays, trivago
 from travel_agent.deals.hotel_request import hotel_search
 
 pytestmark = pytest.mark.asyncio
@@ -20,6 +22,8 @@ def sample(monkeypatch):
     monkeypatch.setenv("TRAVEL_TRIVAGO_ENABLED", "1")
     monkeypatch.setenv("TRAVEL_BREK_ENABLED", "1")
     monkeypatch.delenv("AMAP_WEB_SERVICE_KEY", raising=False)
+    fx = hotel_fx.Reference(day=date(2030, 3, 1), cny_per_usd=Decimal("6.683057"))
+    monkeypatch.setattr(hotel_fx.rates, "current", AsyncMock(return_value=fx))
     query = hotel_search(family(), QUESTION)
     place = dict(latitude=30.61474, longitude=119.72755)
     prop = dict(id="sample", name="Sample Hotel", **place)
@@ -64,7 +68,9 @@ async def test_h11_real_question_via_read_only_tools(sample, monkeypatch):
                                               AsyncMock(), Mock())
     text = reply.decision.message
     assert reply.consultation and reply.results is None and upstream.await_count == 3
-    assert all(term in text for term in ["trivago ¥1234", "Brek US$86", "4 岁", "未回显儿童年龄", "最多 3 人"])
+    hotel_fx.rates.current.assert_awaited_once_with()
+    assert all(term in text for term in ["trivago ¥1234", "Brek 约 ¥574.74（US$86）", "欧洲央行 2030-03-01",
+                                        "4 岁", "未回显儿童年龄", "最多 3 人"])
     assert not any(term in text for term in ["不要显示价格", "99 公里", "US$30", "¥20"])
 
 
@@ -131,6 +137,8 @@ async def test_h14_permission_and_partial_failure(sample, monkeypatch):
     upstream.side_effect = [{"structuredContent": tri}, TimeoutError()]
     answer = await hotel_comparison.lookup(q, state, (), Mock())
     assert "trivago ¥1234" in answer.message and "Brek" not in answer.message
+    hotel_fx.rates.current.assert_not_called()
+    assert "汇率" not in answer.message
 
 
 @pytest.mark.parametrize("url,details,tool", [(client.TRIVAGO, False, "trivago-accommodation-radius-search"),
@@ -162,9 +170,19 @@ async def test_h16_price_comparison_has_a_common_basis(sample, monkeypatch):
     hotel = brek._Property.model_validate(details["property"])
     first = brek.verified(details, q, hotel, None)
     second = first.model_copy(update={"name": "Another Hotel", "total": 60, "latitude": 30.605})
-    assert "全程可省 26 美元" in hotel_comparison._answer(q, [first, second]).message
+    missing = hotel_comparison._answer(q, [first, second]).message
+    assert "全程可省 26 美元" in missing and "暂未取得有效汇率" in missing and "¥" not in missing
+    fx = hotel_fx.rates.current.return_value
+    # 并列展示两笔已舍入的人民币金额。US$26 单独换算为 173.76 元，这里应精确等于页面价差。
+    answer = hotel_comparison._answer(q, [first, second], fx).message
+    assert all(part in answer for part in ("¥574.74（US$86）", "¥400.98（US$60）", "约省 ¥173.76（US$26）"))
+    # 两个展示价相差 6.69 元，不能把 1 美元直接换算并显示 6.68 元。
+    higher = first.model_copy(update={"total": Decimal("87")})
+    near_price = second.model_copy(update={"total": Decimal("86")})
+    assert "约省 ¥6.69（US$1）" in hotel_comparison._answer(q, [higher, near_price], fx).message
+    assert first.total == 86 and first.currency == "USD"
     second.tax_included = False
-    assert "可省" not in hotel_comparison._answer(q, [first, second]).message
+    assert "省" not in hotel_comparison._answer(q, [first, second], fx).message
     monkeypatch.setenv("TRAVEL_TRIVAGO_ENABLED", "0")
     upstream = AsyncMock(side_effect=TimeoutError)
     monkeypatch.setattr(client, "tools_call", upstream)

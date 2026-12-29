@@ -1,4 +1,4 @@
-/* 进度、思考开关和操作共用一行。按对话实际可用宽度换行，兼容侧栏打开的窗口。 */
+/* 进度本身就是详情入口。暂停与恢复独立操作，始终紧邻当前进度。 */
 .active-stage.live-planning {
   display:block; min-width:0; padding:14px 18px; font-size:14px; container-type:inline-size;
 }
@@ -8,32 +8,39 @@
   font-size:13px; cursor:pointer; white-space:nowrap;
 }
 .live-planning button:disabled {cursor:wait; opacity:.65}
-.live-heading, .live-status, .live-actions {display:flex; align-items:center}
-.live-heading {gap:4px 12px; flex-wrap:wrap}
-.live-actions {margin-left:auto; gap:3px}
-.live-actions .anticon {font-size:12px}
-/* 在原按钮位置提供唯一的恢复入口，保持与暂停相同的点击区域。 */
-.live-actions .resume-planning {color:#087458; background:#ecf8f3; font-weight:500}
-.live-status {gap:8px; font-size:13px; color:#646c69}
-.live-status small {font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap}
-.live-status .thinking-label {
-  /* 流式阶段可见标题已写明“思考中”，仍保留完整状态播报。 */
-  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
-}
+/* 让计时和操作保持可见，极窄空间只允许状态文字换行。 */
+.live-heading,.live-actions {display:flex;align-items:center}
+.live-heading {gap:6px;min-width:0}
 .live-heading .reasoning-toggle {
-  gap:7px; padding:0 11px; background:#f4f5f5; color:#383e3c; font-size:14px; font-weight:500;
+  min-width:0;gap:9px;justify-content:flex-start;padding:4px 7px;min-height:38px;
+  color:#36413d;font-size:14px;line-height:1.5
 }
-.reasoning-toggle .anticon {font-size:16px}
-.reasoning-toggle .reasoning-chevron {font-size:11px; color:#757b79}
+.live-status {min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left;font-weight:500}
+.reasoning-toggle small {color:#727a76;font-size:13px;font-variant-numeric:tabular-nums}
+.reasoning-toggle .reasoning-chevron {font-size:11px;color:#757b79}
 .reasoning-toggle[aria-expanded=true] .reasoning-chevron {transform:rotate(180deg)}
-.reasoning-toggle .thinking-bulb {color:#087458}
+/* 转动只表达等待，不暗示完成比例。暂停和重连用静态标记，避免看起来还在输出。 */
+.planning-indicator {
+  box-sizing:border-box;flex:none;width:15px;height:15px;border:2px solid #cbece0;
+  border-top-color:#087458;border-right-color:#10b981;border-radius:50%
+}
+.live-heading[data-state=paused] .planning-indicator {border-color:#939e99}
+.live-heading[data-state=offline] .planning-indicator {border-color:#bf7c36}
+.live-actions {flex:none;gap:6px}
+.live-actions::before {content:"";width:1px;height:14px;background:#dfe5e2}
+.live-actions .anticon {font-size:12px}
+.live-actions .resume-planning {color:#087458;font-weight:500}
+.live-planning > [role=alert] {display:block;color:#924b12;padding:4px 7px}
 @media (hover:hover) {
   .live-planning button:enabled:hover {background:#edf0ef; color:#252c29}
   .live-actions .resume-planning:enabled:hover {background:#daf3e8; color:#076347}
 }
 
-/* 正文与回答有层次区别。灰线对齐灯泡中心，段间距不随模型输出的空行数增加。 */
-.live-reasoning {margin:12px 0 0 18px}
+/* 详情左侧竖线对齐等待标记，步骤和公开内容共用一条线。历史抽屉保留独立样式。 */
+.planning-details {margin:5px 0 0 14px;padding:2px 0 2px 16px;border-left:2px solid #e4eae7}
+.live-reasoning {margin-top:10px;padding-top:10px;border-top:1px solid #eef1ef}
+.live-reasoning .reasoning-text {padding-left:0;border-left:0}
+.live-reasoning .reasoning-text small {margin-top:6px;font-size:12px;color:#747c78}
 .reasoning-text {
   max-height:min(18rem,34dvh); overflow:auto; overscroll-behavior:contain;
   border-left:2px solid #e4e7e6; padding:0 12px 0 16px;
@@ -50,8 +57,9 @@
 .reasoning-history summary {cursor:pointer; padding:5px 0}
 .reasoning-history details {padding-left:14px}
 .reasoning-history .reasoning-text {margin:5px 0 10px 6px}
-.live-steps {display:grid; gap:4px; padding:10px 0 0 18px; color:#415866; line-height:1.6; overflow-wrap:anywhere}
-.live-steps span {margin-right:9px; color:#526b74; font-size:12px}
+.live-steps {display:grid;gap:6px;color:#414c47;line-height:1.65;overflow-wrap:anywhere}
+.live-steps > div {display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px}
+.live-steps span {color:#6a746f;font-size:13px}
 .live-steps button {justify-self:start; color:#087458}
 
 /* 键盘仅标记当前可操作区域，鼠标或触屏展开不出现贯穿整行的轮廓。 */
@@ -67,36 +75,32 @@
     outline:2px solid Highlight; outline-offset:-2px;
   }
 }
+/* 依据对话列的实际宽度收紧间距，分栏窗口和手机遵循同一布局。 */
 @container (max-width:460px) {
-  .live-heading {column-gap:8px}
-  .live-heading button {min-height:40px; padding-inline:5px}
-  .live-heading .reasoning-toggle {padding-inline:9px; gap:5px}
-  .live-heading:has(.reasoning-toggle) .live-status:not(:has(.thinking-label)) {order:3; width:100%}
-  .live-reasoning {margin:8px 0 0 8px}
+  .live-heading button {min-height:42px;padding-inline:5px}
+  .live-heading .reasoning-toggle {padding-inline:4px;gap:6px}
+  .planning-details {margin-left:11px;padding-left:12px}
   .reasoning-text {padding-inline:12px 4px}
-  .live-steps {padding-left:0}
 }
 @container (max-width:320px) {
-  .live-heading {column-gap:6px}
-  .live-actions {gap:0}
+  .live-heading,.live-actions {gap:3px}
+  .live-heading .reasoning-toggle {font-size:13px}
+  .reasoning-toggle small {font-size:12px}
   .live-actions .anticon {display:none}
-  .live-heading:not(:has(.reasoning-toggle)) .live-status {gap:5px; font-size:12px}
 }
-/* 只在持续接收时轻微改变灯泡亮度，避免用进度条暗示完成比例。 */
 @media(prefers-reduced-motion:no-preference) {
   .reasoning-chevron {transition:transform .18s ease-out}
   .live-heading button {transition:background-color .15s ease-out}
-  .reasoning-toggle .thinking-bulb {animation:thinking-pulse 1.4s ease-in-out infinite alternate}
-  .live-reasoning, .reasoning-history .reasoning-text {animation:show-review .16s ease-out}
-  @keyframes thinking-pulse {to{opacity:.45}}
+  .live-heading[data-state=running] .planning-indicator {animation:planning-spin 1s linear infinite}
+  .planning-details:not([hidden]),.reasoning-history .reasoning-text {animation:show-review .16s ease-out}
+  @keyframes planning-spin {to{transform:rotate(360deg)}}
 }
-@media(prefers-reduced-motion:reduce) {.live-planning .stage-dot {animation:none!important}}
 
 .pending-data{display:block;color:#844c10;overflow-wrap:anywhere;margin-top:6px}
 
 .review-note{font-size:14px;color:#405863;overflow-wrap:anywhere}
 .review-note summary{cursor:pointer;padding:8px 0}
 @media(prefers-reduced-motion:no-preference){
- .review-note[open] ol,.live-planning .live-steps{animation:show-review .16s ease-out}
+ .review-note[open] ol{animation:show-review .16s ease-out}
  @keyframes show-review{from{opacity:.3;transform:translateY(-2px)}}
 }

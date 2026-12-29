@@ -17,3 +17,17 @@ export function hotelLinks(places: HotelPlace[] | undefined, line: string) {
   }
   return links.map(link => ({ ...link, name: hotel.name }));
 }
+
+/** 后端已经核过门店，前端只接受酒店详情路径，不解析正文中出现的任意网址。 */
+export interface HotelReviewLink {
+  name: string;
+  slug: string;
+}
+
+export function hotelEvidenceLink(reviews: HotelReviewLink[] | undefined, line: string) {
+  const matched = reviews?.filter(row => line.startsWith(row.name + " · Trip.com 住客评分 "));
+  if (matched?.length !== 1) return undefined;
+  const { name, slug } = matched[0];
+  if (!/^[a-z0-9-]{1,85}-hotel-detail-[1-9][0-9]{1,12}\/[a-z0-9-]{1,185}$/.test(slug)) return undefined;
+  return { name, label: "查看住客评价", href: "https://hk.trip.com/hotels/" + slug + "/?locale=zh-HK&curr=CNY" };
+}

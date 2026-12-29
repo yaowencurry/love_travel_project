@@ -34,6 +34,8 @@ SUMMARY = ReviewIssue("最终卡未解释要确认的内容，给出确认摘要
 DAYS = ReviewIssue("行程天数与已确认要求不一致", "草案的天数和你之前说的不一致", "按原定天数重排")
 BUDGET = ReviewIssue("预算上限不一致，请以用户最新要求为准", "草案用的预算和你之前说的不一致", "按原预算重算费用")
 DATES = ReviewIssue("出行日期不一致", "草案的日期和你之前说的不一致", "按原定日期重排")
+NO_VISIT = ReviewIssue("请写出实际游玩的具体景点和活动，在 activity_marks 用 visit 标注对应日、时段和含地名的原句，不用泛称或备选充数",
+                       "日程没有写清实际去哪里玩", "按原要求补齐具体地点和玩法", "例如，安排一个具体场馆，保留午休")
 MISSING = ReviewIssue("缺少按天行程", "这版行程还没列出每天去哪里、做什么", "按原要求补齐每天的安排", "例如，第一天只安排一个景点")
 QUOTE = ReviewIssue("所选报价没有对应来源", "有一项报价查不到来源，价格还不能确定", "只采用有来源的报价", "例如，先排路线，价格留待确认")
 NOTE = ReviewIssue("笔记引文与已读正文不符", "有一条攻略建议和原文对不上", "去掉无法核实的引用")
@@ -45,7 +47,7 @@ COVERAGE = ReviewIssue("日程还没有覆盖全部出行日期，请核对天�
 
 _LEGACY = {issue.instruction: issue for issue in (
     STALE_ROUTE, EMPTY_DAY, MEAL, ORDER, DUPLICATE, TEMPERATURE, RECOMMENDATION, COST, IDENTITY, PHOTO, ROUTE,
-    SUMMARY, DAYS, BUDGET, DATES, MISSING, QUOTE, NOTE, TOOLS, STALLED, RESUME, INCOMPLETE, COVERAGE,
+    SUMMARY, DAYS, BUDGET, DATES, NO_VISIT, MISSING, QUOTE, NOTE, TOOLS, STALLED, RESUME, INCOMPLETE, COVERAGE,
 )}
 _WEATHER_FIX = "请移开户外活动或在该时段写明室内备选，保留固定预约"
 # 仅用于旧卡。没有活动名称和具体温度时不根据地名、季节或聊天记录补猜。

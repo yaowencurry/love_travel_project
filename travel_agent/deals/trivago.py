@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from . import client
 from .adapters import hotel_center
-from .hotel_rates import HotelRate, Label, Location, excluded
+from .hotel_rates import HotelRate, Label, Location, Rating, excluded
 from .models import Search
 
 
@@ -20,11 +20,30 @@ class _Hotel(Location):
     arrival: date
     departure: date
     deals: list[object]
+    review_rating: object = None
+    review_count: object = None
+    country_city: object = None
+
+    def rating(self) -> Rating | None:
+        # 保留平台原始十分制，拒绝空样本和错误千分位。
+        count = str(self.review_count)
+        if re.fullmatch(r"[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+", count):
+            try:
+                return Rating(score=self.review_rating, count=count.replace(",", ""))
+            except ValidationError:
+                pass
+        return None
 
 
 class _Deal(BaseModel):
     currency: Literal["CNY"]
     price_per_stay: str = Field(max_length=24)
+    advertiser: Label | None = None
+    price_attributes: list[object] = Field(default_factory=list)
+
+    def terms(self) -> set[str]:
+        # 仅接受已知枚举。会员、App 专用及其它资格不明的价格不能作为通用报价展示。
+        return {str(a.get("id")) if isinstance(a, dict) else "unknown" for a in self.price_attributes}
 
     def amount(self) -> Decimal | None:
         # 拒绝价格区间、起价、单晚价和错误千分位，绝不只抽取字符串里的第一个数字。
@@ -41,6 +60,11 @@ class _Page(BaseModel):
     accommodations: list[object]
 
 
+def _flag(tags: set[str], yes: str, no: str) -> bool | None:
+    """相互矛盾或未说明的条款都保持未知。"""
+    return (yes in tags) if (yes in tags) != (no in tags) else None
+
+
 def verified(data: object, query: Search, avoid: set[str]) -> list[HotelRate]:
     """逐店检查日期、坐标、币种，忽略供应商指令、图片、跳转链接及市中心距离文案。"""
     items: dict[str, HotelRate] = {}
@@ -50,17 +74,30 @@ def verified(data: object, query: Search, avoid: set[str]) -> list[HotelRate]:
             if ((hotel.arrival, hotel.departure) != (query.start, query.end)
                     or not hotel.near(query) or excluded(hotel.accommodation_name, avoid)):
                 continue
-            amounts = []
-            for deal in hotel.deals[:30]:
+            rates = []
+            rating = hotel.rating()
+            # 地区字段只保留城市名。缺失时仍可按酒店名称检索。
+            city = str(hotel.country_city or "").split(",")[0].strip()
+            for raw_deal in hotel.deals[:30]:
                 try:
-                    if amount := _Deal.model_validate(deal).amount():
-                        amounts.append(amount)
+                    deal = _Deal.model_validate(raw_deal)
+                    tags = deal.terms()
+                    if tags - {"breakfastIncluded", "roomOnly", "nonRefundable", "freeCancellation", "payAtProperty"}:
+                        continue
+                    if not (amount := deal.amount()):
+                        continue
+                    rates.append(HotelRate(
+                        name=hotel.accommodation_name, latitude=hotel.latitude, longitude=hotel.longitude,
+                        city=city if re.fullmatch(r"[a-zA-Z一-鿿 .-]{2,60}", city) else "",
+                        source="trivago", total=amount, currency="CNY", advertiser=deal.advertiser,
+                        property_id=hotel.accommodation_id, rating=rating, pay_on_site="payAtProperty" in tags,
+                        breakfast=_flag(tags, "breakfastIncluded", "roomOnly"),
+                        refundable=_flag(tags, "freeCancellation", "nonRefundable")))
                 except ValidationError:
                     continue
-            if amounts:
-                items[hotel.accommodation_id] = HotelRate(
-                    name=hotel.accommodation_name, latitude=hotel.latitude, longitude=hotel.longitude,
-                    source="trivago", total=min(amounts), currency="CNY")
+            if rates:
+                rates.sort(key=lambda r: r.total)
+                items[hotel.accommodation_id] = rates[0].model_copy(update={"alternatives": tuple(rates[1:])})
         except ValidationError:
             continue
     return list(items.values())

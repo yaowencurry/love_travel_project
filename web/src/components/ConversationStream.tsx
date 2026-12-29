@@ -1,7 +1,7 @@
 import { toolHint } from "../selectors/tripArtifacts";
 import { Checks } from "../harness/Checks";
 import { Deals } from "../deals/Deals";
-import { hotelLinks } from "../deals/hotelLinks";
+import { hotelLinks, hotelEvidenceLink } from "../deals/hotelLinks";
 import "../deals/hotelLinks.css";
 import { ReplyCopy } from "./ReplyCopy";
 import { readableMessage, textLines } from "../selectors/thread";
@@ -14,8 +14,10 @@ import { serverRunStatus, thinkingStatus, traceDescription, traceTitle } from ".
 const { Text, Title, Paragraph } = Typography;
 
 /** 仅渲染这家门店已核实的入口。两个链接放在同一行，避免窄屏换行后误以为属于下一家。 */
-function LocationLinks({ places, line }: { places: ChatMessage["nearby_hotels"]; line: string }) {
-  const links = hotelLinks(places, line);
+function LocationLinks({ item, line }: { item: ChatMessage; line: string }) {
+  // 独立的评价来源不依赖高德地点，只对本条回复已核实的门店展示。
+  const evidence = hotelEvidenceLink(item.review_links, line);
+  const links = evidence ? [evidence] : hotelLinks(item.nearby_hotels, line);
   if (!links.length) return null;
   return <span className="nearby-hotel-links">
     {links.map(link =>
@@ -46,7 +48,7 @@ export function MessageList({ messages,sessionId,onDraft }: { messages: ChatMess
               {item.role==="user"?readableMessage(item):textLines(readableMessage(item)).map(({heading,parts},i)=>
                 <span key={i} className={heading?"reply-heading":"reply-line"}>
                   {parts.map(({text,bold},j)=>bold?<strong key={j}>{text.slice(2,-2)}</strong>:text||null)}
-                  {!!item.nearby_hotels?.length && <LocationLinks places={item.nearby_hotels} line={parts[0]?.text ?? ""}/>}
+                  <LocationLinks item={item} line={parts[0]?.text ?? ""}/>
                 </span>)}
             </Paragraph>
             {item.role === "assistant" && <Checks items={item.checks} onDraft={onDraft}/>}

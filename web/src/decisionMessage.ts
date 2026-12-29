@@ -5,6 +5,8 @@ export interface DecisionAnswer {
   selectedOptions?: string[];
   custom: string;
   dateRange?: DateRangeAnswer;
+  // 仅真实勾选时随本题提交。直接追问和后续决策不能继承外部查询授权。
+  researchScope?: "public" | "rates";
 }
 
 export interface DateRangeAnswer {

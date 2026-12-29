@@ -5,6 +5,7 @@ from collections.abc import Awaitable, Callable
 
 from travel_agent import review_questions as review
 from travel_agent.draft_review import draft_issues
+from .schedule_checks import Deadline, connection_issues, deadline_issues
 from .revision import route_gaps, stale_route
 from .run_metrics import count
 from travel_agent.planning_control import pause_point
@@ -101,7 +102,7 @@ class AgentLoopRefiner:
                     issues = self.review_issues(review_stage, payload, decision)
                 if not issues:
                     return decision
-                if iteration == 1 and emit_block and decision.itinerary and review.STALE_ROUTE not in issues:
+                if iteration == 1 and emit_block and decision.itinerary and review.STALE_ROUTE not in issues and review.NO_VISIT not in issues:
                     emit_block(session, PlanBlock(stage=review_stage, kind="itinerary", title="行程草案",
                         summary="正在核对：" + "。".join(i.explanation for i in issues),
                         payload={"itinerary": [day.model_dump(mode="json", exclude={"citations"})
@@ -148,6 +149,13 @@ class AgentLoopRefiner:
         if stage not in self.refine_stages:
             return []
         issues = draft_issues(decision)
+        # 空行程由下方缺失检查处理。已有活动的游览任务须在交付前补齐可核验的具体去处。
+        from .visit_quality import needs_visits
+        intent = payload.get("turn_intent") or {}
+        if intent.get("sightseeing") is not False and needs_visits(
+            decision, sightseeing=bool(intent.get("sightseeing")), destination=(intent.get("facts") or {}).get("destination")
+        ):
+            issues.append(review.NO_VISIT)
         # 仅使用当前工具证据，复用已有纠错上限，不让模型用自报的晴天跳过复核。
         # 查询整周天气时，周一并不等于出行第一天，不能把这几天按序套用到未定日期的行程。
         week_only = (payload.get("temporal_context") or {}).get("forecast_range")
@@ -156,6 +164,11 @@ class AgentLoopRefiner:
         previous = payload.get("latest_snapshot") or {}
         request = payload.get("resolved_request") or {}
         days = decision.itinerary
+        # 在发布前检查同日冲突、接驳时长和用户明确的时间限制，标题或摘要不能代替实际安排。
+        slots = {d.day: (d.morning, d.afternoon, d.evening) for d in days}
+        issues.extend(connection_issues(slots, decision.connections))
+        if days and (limit := (payload.get("turn_intent") or {}).get("deadline")):
+            issues.extend(deadline_issues([Deadline.model_validate(limit)], decision.connections, slots))
         if stale_route(decision, payload):
             issues.append(review.STALE_ROUTE)
         if not days and not previous.get("itinerary"):
@@ -195,7 +208,15 @@ class AgentLoopRefiner:
         corrections = issues.copy()
         if review.STALE_ROUTE.instruction in issues:
             # 同样的泛化指令反复发给模型无法解释究竟错在哪个时段。只反馈仍未满足的条件。
-            corrections.extend(route_gaps(decision, payload.get("turn_intent") or {}).instructions())
+            gaps = route_gaps(decision, payload.get("turn_intent") or {})
+            # 只记录固定分类，不保存被拒的模型草稿、景点名称、时间或用户原文。
+            for reason, items in (("missing", gaps.missing), ("removed", gaps.removed), ("excluded", gaps.excluded)):
+                if items:
+                    count("route." + reason)
+            if not (gaps.missing or gaps.removed or gaps.excluded):
+                count("route.unchanged" if decision.itinerary else "route.empty")
+            origin = ((payload.get("turn_intent") or {}).get("facts") or {}).get("origin")
+            corrections.extend(gaps.instructions(origin))
         if review.DAYS.instruction in issues and request.get("days"):
             corrections.append(f"按 {request['days']} 天逐日排列，并同步行程天数")
         if review.BUDGET.instruction in issues and request.get("budget_cny"):

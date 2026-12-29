@@ -90,6 +90,9 @@ def watch(primary, records):
                           output=usage.completion_tokens if usage else None)
             return response
         except BaseException as exc:
+            # 协议不兼容对同一批次的所有题都生效。只留固定分类，不把上游响应正文写入评测。
+            if getattr(exc, "status_code", None) == 400 and "invalid schema" in str(exc).lower():
+                record["schema_rejected"] = True
             record.update(error=type(exc).__name__, status=getattr(exc, 'status_code', None),
                           cause=type(exc.__cause__).__name__)
             raise
@@ -242,7 +245,8 @@ async def main():
     jobs = [(case, run) for run in range(1, 4) for case in cases]
     await asyncio.gather(*(one(*job) for job in jobs[:args.limit]))
     if gate.stopped:
-        raise SystemExit("连续三个任务未能连接或通过鉴权，已停止新增请求。保留在途结果，恢复后只续跑未启动项。")
+        reason = "网关拒绝输出结构" if gate.schema_rejected else "连续三个任务未能连接或通过鉴权"
+        raise SystemExit(f"{reason}，已停止新增请求。保留在途结果，恢复后只续跑未启动项。")
 
 
 if __name__ == '__main__':

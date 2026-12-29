@@ -12,11 +12,14 @@ from typing import TYPE_CHECKING
 
 from travel_agent.agent_models import AgentSession, AgentStage, ModelDecision, DecisionItem
 from travel_agent.coach.context import current_hints
+from travel_agent.dianping import DiningResult
+from travel_agent.dining_policy import unavailable_dining
 from travel_agent.planning_control import pause_point
 from travel_agent.research_policy import allows_research
 
 from .models import Results, Search
 from . import hotel_comparison, hotel_directory
+from .hotel_discovery import ReviewLink
 from .nearby_stays import HotelPlace
 from .hotel_request import hotel_search, stay_summary, wants_hotel
 from .client import provider
@@ -37,6 +40,7 @@ class Reply:
     price_notice: str = ""
     # 位置证据不进入可选的报价列表，避免后续被算作预算或可订房源。
     nearby_hotels: list[HotelPlace] = field(default_factory=list)
+    review_links: list[ReviewLink] = field(default_factory=list)
 
 
 def replacement(
@@ -114,6 +118,12 @@ async def decide_with_prices(
     restored = semantic.restore(intent, archive) if intent else recover(text, archive)
     results = restored.result if intent else restored.result or replacement(text, prior, avoid)
     payload = context.payload.copy()
+    # 与酒店查价一样，纯找店的渠道失败由本轮工具状态解释。混合行程仍需独立交付路线。
+    if results is None and payload.get("dianping"):
+        notice = unavailable_dining(intent, DiningResult.model_validate(payload["dianping"]))
+        if notice:
+            return Reply(ModelDecision(stage=stage, advice_only=True, message=notice,
+                                       summary="门店条件尚未核实。"), consultation=True)
 
     def progress(title: str, summary: str, status: str) -> None:
         emit(
@@ -168,7 +178,8 @@ async def decide_with_prices(
                         if comparison:
                             return Reply(ModelDecision(stage=stage, message=comparison.message,
                                                        summary="已核对酒店全程参考价。", advice_only=True),
-                                         consultation=True, nearby_hotels=comparison.hotels)
+                                         consultation=True, nearby_hotels=comparison.hotels,
+                                         review_links=comparison.review_links)
                     results = await provider.search(query, trip_only=intent.pricing.trip_only)
             elif intent:
                 if not text:

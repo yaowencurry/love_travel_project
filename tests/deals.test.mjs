@@ -118,3 +118,17 @@ test("酒店入口只关联本行门店，校验编号，不把入住条件发�
   assert.equal(hotelLinks([{...h,poi_id:"../"}], line).length, 0);
   assert.equal(hotelLinks(undefined, line).length, 0);
 });
+
+import { hotelEvidenceLink } from "../web/src/deals/hotelLinks.ts";
+test("H26 评价入口只使用当前回复的门店链接，不接受对话中的 URL 或无关门店", () => {
+  const name = "某地假日酒店";
+  const slug = "sample-hotel-detail-56171/holiday-inn";
+  const line = name + " · Trip.com 住客评分 9.0/10。";
+  assert.equal(hotelEvidenceLink([{name,slug}],line).href, "https://hk.trip.com/hotels/" + slug + "/?locale=zh-HK&curr=CNY");
+  assert.equal(hotelEvidenceLink(undefined,line), undefined);
+  assert.equal(hotelEvidenceLink([{name,slug}], "分店" + line), undefined);
+  assert.equal(hotelEvidenceLink([{name,slug},{name,slug}],line), undefined);
+  for (const value of ["https://example.com", "../" + slug, slug + "?a=2", slug + "/#pay", slug + "%2f"]) {
+    assert.equal(hotelEvidenceLink([{name,slug:value}],line), undefined);
+  }
+});

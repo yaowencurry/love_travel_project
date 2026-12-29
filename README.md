@@ -34,7 +34,7 @@ Open `http://127.0.0.1:8000`.
 
 单项酒店咨询在本轮允许联网、查价且地点可定位时，优先并行请求 [trivago](https://mcp.trivago.com/docs) 和 [Brek](https://www.brek.com/en-GB/help/connectors)。服务端仅提交公开地点、入住和离店日期、成人数、儿童人数与年龄、房间数等必要查询条件。设置 `TRAVEL_TRIVAGO_ENABLED=0` 或 `TRAVEL_BREK_ENABLED=0` 可分别关闭。两者均不需要个人密钥。
 
-- trivago 使用中国市场人民币全程价，儿童年龄未回显时提示复核。Brek 以美元核对最多三家酒店的具体房型，只显示入住条件回显一致且房型标明人数上限足够的全程价。不同币种不换算。这些参考价仅随对话展示，不计入预算或可选订单。
+- trivago 使用中国市场人民币全程价，儿童年龄未回显时提示复核。Brek 以美元核对最多三家酒店的具体房型，只显示入住条件回显一致且房型标明人数上限足够的全程价。美元全程价按[欧洲央行](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html)最近一次可用的参考汇率折成人民币，原美元金额、汇率来源与日期一并显示。主站失败时通过 [Frankfurter](https://frankfurter.dev/) 读取同一机构汇率。超过 7 天或汇率缺失时只展示原价。人民币估算不包含换汇手续费，实际支付以结算为准。这些参考价仅随对话展示，不计入预算或可选订单。
 - 已登记地标默认筛选直线 3 公里内，城市参考点默认 10 公里内。另有距离要求时优先采用用户指定值。个别酒店坐标偏差大，需高德门店、供应商编号、名称与门牌都匹配才使用高德距离。
 - 没有可用比价、涉及行程编排、设施硬条件、限价或指定排序时，沿用原有 [Trip.com](https://github.com/Trip-com-Group/trip-deals-plugin) 与 [RouteAnyDay](https://github.com/routeanyday/travel) 机酒查价流程，列车可用 [12306](https://kyfw.12306.cn/otn/leftTicket/init)。指定只查 Trip.com 时不会切换来源。原商品查询在进程内缓存三分钟，刷新可重新核对。符合条件的地标咨询缺价时仍可用高德补查位置，按需启用 Roomesto。
 

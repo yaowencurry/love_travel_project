@@ -35,6 +35,7 @@ def snapshot_from_decision(decision: ModelDecision, previous: AgentSnapshot | No
     if knowledge and knowledge.lodging_suggestions:
         knowledge = knowledge.model_copy(update={"lodging_suggestions": []})
     snapshot = AgentSnapshot(
+        travel_services=decision._services,
         stage=decision.stage,
         summary=decision.summary,
         itinerary=itinerary,

@@ -1,3 +1,4 @@
+import { RouteReferences } from "./RouteReferences";
 import { RightOutlined } from "@ant-design/icons";
 import { Drawer } from "antd";
 import { useState } from "react";
@@ -14,6 +15,7 @@ export function DailyGuide({snapshot, day, date, records}: {
   const stays = dailyStays(snapshot,day,date,records);
 
   return <div className="trip-guide">
+    {snapshot.travel_services && <RouteReferences data={snapshot.travel_services} day={day.day}/>}
     {meals.length ? <button type="button" className="trip-slot" aria-label={"查看第"+day.day+"天餐饮建议"}
       onClick={()=>show(true)}>
       <span><b>餐饮</b></span>
@@ -24,8 +26,8 @@ export function DailyGuide({snapshot, day, date, records}: {
         </span>)}
       </span>
       <RightOutlined/>
-    </button> : <div className="trip-slot"><span><b>餐饮</b></span><span className="meta-line">暂无单独的用餐建议</span></div>}
-    {stays.length>0 && <div className="trip-slot">
+    </button> : snapshot.travel_services?.dining_note ? null : <div className="trip-slot"><span><b>餐饮</b></span><span className="meta-line">暂无单独的用餐建议</span></div>}
+    {stays.length>0 && (!snapshot.travel_services?.stay_note || stays.some(s=>s.label)) && <div className="trip-slot">
       <span><b>住宿</b></span>
       <span className="trip-guide-list">{stays.map((stay,i)=>
         <span key={i} className={stay.label ? "trip-guide-line" : "meta-line"}>

@@ -13,6 +13,7 @@ from travel_agent.budget_intent import apply_budget
 from travel_agent.harness.models import Check
 from travel_agent.deals.dialogue import decide_with_prices
 from travel_agent.deals.models import Results
+from travel_agent.deals.hotel_discovery import ReviewLink
 from travel_agent.deals.nearby_stays import HotelPlace
 from travel_agent.booking import BookingProvider, MockBookingProvider
 from travel_agent.review_questions import STALLED
@@ -228,6 +229,12 @@ class AgentService:
                 self._apply_decision(session, question)
                 return
             stage_context = await prepare_context(self, session, stage, user_message, pending_decision, NEXT_STAGE.get(stage))
+            if stage_context.payload.get("destination_discovery"):
+                # 未选址时只发布一个问题，禁止进入报价、排程及自动完成的分支。
+                from .destination_discovery import propose
+                question = await propose(self, session, stage_context)
+                self._apply_decision(session, question)
+                return
             reply = await decide_with_prices(session, stage, user_message, stage_context, self._decide_with_progress, self._emit_thinking)
             await pause_point()
             reply.checks.extend(stage_context.checks)
@@ -236,13 +243,16 @@ class AgentService:
             if reply.consultation or (decision.advice_only if session.intent else advice_only(user_message, decision)):
                 finish_advice(session, user_message, decision, stage_context, published)
                 self._apply_decision(session, decision, consultation=True, results=reply.results, checks=reply.checks,
-                                     nearby_hotels=reply.nearby_hotels)
+                                     nearby_hotels=reply.nearby_hotels, review_links=reply.review_links)
                 return
             decision = await refine_plan(self, session, stage, stage_context, decision)
             if reply.price_notice and reply.price_notice not in decision.message:
                 decision.message = reply.price_notice + decision.message
             previous = session.snapshots[-1] if session.snapshots and not session.requires_revision else None
             validate_delivery(decision, session.trip_request, previous)
+            # 只在日程已通过复核后发起勾选的查询，避免候选目的地或被否决草稿产生外部请求。
+            from .route_research import attach_references
+            await attach_references(self, session, decision)
             # 即使决策项全部被去重，自动推进也只允许前进，防止阶段间无限往返。
             if decision.stage in NEXT_STAGE and tuple(NEXT_STAGE).index(decision.stage) < tuple(NEXT_STAGE).index(stage):
                 if not decision.decision_required or not self.decision_policy.decision_card(decision, session):
@@ -292,7 +302,8 @@ class AgentService:
 
     def _apply_decision(self, session: AgentSession, decision: ModelDecision, *, consultation: bool = False,
                         results: Results | None = None, checks: list[Check] | None = None,
-                        nearby_hotels: list[HotelPlace] | None = None) -> None:
+                        nearby_hotels: list[HotelPlace] | None = None,
+                        review_links: list[ReviewLink] | None = None) -> None:
         """咨询只发布答复，不替换当前方案快照，也不接受模型自行跳到下一阶段。"""
         # 有矛盾时仅发布纠正后的答复。不得把错误决策携带的行程、推荐和交易选项写入快照。
         review = examine(session, decision, results)
@@ -320,6 +331,7 @@ class AgentService:
                 session.trip_request = self.decision_policy.normalize_decision_request(session, decision)
         assistant_message = ChatMessage(
             nearby_hotels=[] if review.correction else nearby_hotels or [],
+            review_links=[] if review.correction else review_links or [],
             role="assistant", content=decision.message, results=results, checks=[*review.checks, *(checks or [])],
             suggestions=[s for s in decision.suggestions if s.name.strip() and s.name in decision.message],
         )

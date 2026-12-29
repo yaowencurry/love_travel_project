@@ -15,7 +15,14 @@ def validate_delivery(decision: ModelDecision, request: TripRequest | None, prev
     request = decision.extracted_request or request
     if not request:
         raise PlanningPaused([review.INCOMPLETE])
+    from .destination_intent import is_area
+    if is_area(request.destination):
+        raise PlanningPaused([review.INCOMPLETE])
     days = decision.itinerary or (previous.itinerary if previous else [])
+    # 增量交付同样不能沿用历史占位稿。
+    from .visit_quality import empty_outline
+    if not decision.itinerary and empty_outline(days):
+        raise PlanningPaused([review.NO_VISIT])
     if sorted(d.day for d in days) != list(range(1, request.days + 1)):
         raise PlanningPaused([review.COVERAGE], expected_days=request.days)
 
@@ -30,6 +37,7 @@ def build_delivery(latest: AgentSnapshot, request: TripRequest, quotes: list[Quo
     final = latest.model_copy(update={"stage": "completed", "bookings": bookings, "summary": summary})
     result = TripPlanResult(
         session_id=TripSession(request=request).id, stage="completed", requires_confirmation=False,
+        travel_services=latest.travel_services,
         profile=TravelerProfile(travelers=request.travelers, interests=request.interests),
         itinerary=ItineraryPlan(destination=request.destination, days=latest.itinerary),
         transport_options=latest.transport_options, hotel_options=latest.hotel_options,

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from zoneinfo import ZoneInfo
 
 from ..budget_intent import BudgetState
@@ -10,6 +10,7 @@ from ..planning_control import pause_point
 from . import nearby_stays, roomesto
 from .hotel_request import stay_summary
 from .models import Search
+from .hotel_discovery import ReviewLink
 from .nearby_stays import HotelPlace
 
 
@@ -17,6 +18,7 @@ from .nearby_stays import HotelPlace
 class DirectoryAnswer:
     message: str
     hotels: list[HotelPlace]
+    review_links: list[ReviewLink] = field(default_factory=list)
 
 
 def _line(p: HotelPlace, price: roomesto.ReferencePrice | None) -> str:

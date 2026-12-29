@@ -350,6 +350,11 @@ def apply_adjustment(session: AgentSession, patch: Adjustment) -> None:
         else:
             session.cost_overrides[category] = value
     # 充电经停独立归档；只改路段时保留原有全部模型区块。
+    # 手工换景点或调序后不能把旧票价贴到新地点，单独记账不影响行程资料。
+    if patch.undo_order or patch.move or patch.slot:
+        snap.travel_services = None
+        if session.result:
+            session.result.travel_services = None
     if patch.day_title or patch.undo_order or patch.move or patch.slot or patch.costs or patch.meal_budget_lines is not None:
         snap.blocks = blocks_from_snapshot(snap, existing=[])
     session.updated_at = datetime.now(timezone.utc)

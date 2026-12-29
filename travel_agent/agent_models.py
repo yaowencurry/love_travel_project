@@ -11,13 +11,17 @@ from travel_agent.forecast_text import forecast_text
 from travel_agent.review_questions import archived_issues, review_question
 from travel_agent.budget_intent import BudgetState
 from travel_agent.turn_intent import Topic, TurnIntent
+from .trip_references import ResearchScope, TravelReferences
 from travel_agent.trip_duration import asks_trip_duration
 from travel_agent.harness.models import Check
 from travel_agent.deals.models import Results
+from travel_agent.deals.hotel_discovery import ReviewLink
 from travel_agent.deals.nearby_stays import HotelPlace
 from travel_agent.deals.planning import Intent
 from travel_agent.coach.models import Hint, Suggestion
 from travel_agent.activity_order import UndoMove
+from travel_agent.activity_semantics import ActivityMark
+from travel_agent.schedule_checks import Connection
 from travel_agent.domain import CandidatePlan, DestinationContext, DomainKnowledge, PlanEvaluation
 from travel_agent.reservations import Reservation
 from travel_agent.map_models import ChargingStop
@@ -60,6 +64,8 @@ class ChatMessage(BaseModel):
     results: Results | None = None
     # 地图只证明位置，独立于可参与比价的房源和行程推荐。
     nearby_hotels: list[HotelPlace] = Field(default_factory=list, max_length=3)
+    # 评论链接只关联本条已核实的酒店，不从旧回复或模型输出推断。
+    review_links: list[ReviewLink] = Field(default_factory=list, max_length=3)
     suggestions: list[Suggestion] = Field(default_factory=list, max_length=12)
     id: str = Field(default_factory=lambda: f"msg_{uuid4().hex[:10]}")
     role: Literal["user", "assistant", "system"] = "user"
@@ -217,6 +223,8 @@ class PlanBlock(BaseModel):
 
 
 class AgentSnapshot(BaseModel):
+    # 单独保存未选中的行情，防止旧客户端把参考价合计进总预算。
+    travel_services: TravelReferences | None = None
     _prices = field_validator("hotel_options", "transport_options", "attraction_options")(verified_quotes)
     _readable = field_validator("summary")(forecast_text)
     stage: AgentStage
@@ -359,7 +367,21 @@ class AgentSession(BaseModel):
 PlanningTool = Literal["travel_references", "quotes"]
 
 
+class DestinationOption(BaseModel):
+    """供选址阶段比较的公开信息。动态价格和预订信息不属于候选地。"""
+    name: str = Field(min_length=1, max_length=24)
+    highlight: str = Field(min_length=2, max_length=48)
+    reason: str = Field(min_length=5, max_length=200)
+    tradeoff: str = Field(min_length=3, max_length=150)
+
+
 class ModelDecision(BaseModel):
+    # 私有字段不进入模型 schema，只有实际工具能提供门店和票价。
+    _services: TravelReferences | None = PrivateAttr(default=None)
+    destination_options: list[DestinationOption] = Field(default_factory=list, max_length=4)
+    # 只供本次提交前交叉检查。不会把内部标记写进日程、导出或用户消息。
+    activity_marks: list[ActivityMark] = Field(default_factory=list, max_length=60)
+    connections: list[Connection] = Field(default_factory=list, max_length=60)
     # 只由本地证据审核赋值，不进入模型 schema。改写拒绝文案时仍能在归档里准确计数。
     _evidence_refused: bool = PrivateAttr(default=False)
     _readable = field_validator("message", "summary")(forecast_text)
@@ -393,12 +415,14 @@ class ModelDecision(BaseModel):
 
 
 class CreateSessionRequest(BaseModel):
+    research_scope: ResearchScope | None = None
     origin_hint: OriginHint | None = None
     travel_hints: Hint | None = None
     message: str = Field(min_length=1)
 
 
 class AddMessageRequest(BaseModel):
+    research_scope: ResearchScope | None = None
     travel_hints: Hint | None = None
     message: str = Field(default="")
     decision_id: str | None = None

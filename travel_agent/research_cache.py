@@ -28,7 +28,9 @@ class ResearchCache:
 
     def for_turn(self, sid: str, through: str, intent: TurnIntent, note: str = "") -> Research:
         f = intent.facts
-        key = (f.destination, f.city, f.days, f.start, f.end, tuple(f.route), intent.note_topic,
+        # 未选目的地的不同搜索范围不能共享同一个空目的地缓存。
+        region = intent.destination_choice.region if intent.destination_choice else None
+        key = (region, f.destination, f.city, f.days, f.start, f.end, tuple(f.route), intent.note_topic,
                note, intent.access.web, intent.access.notes)
         existing = self._entries.pop(sid, None)
         if not existing or existing.key != key or monotonic() - existing.created > 90:

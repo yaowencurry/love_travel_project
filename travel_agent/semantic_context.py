@@ -14,7 +14,7 @@ from .harness.memory import Brief
 from .note_queries import NOTE_LINK, NoteTarget
 from .planning_control import pause_point
 from .research import GuideTarget
-from .source_pipeline import initial_sources
+from .source_pipeline import Sources, initial_sources
 from .travel_context import DateRange, TemporalContext, TravelContextProvider, TravelEnvironmentContext
 from .turn_intent import TurnIntent
 from .weather import resolve_weather
@@ -29,6 +29,9 @@ POLICY = (
     "mode 为 advice 时只答当前问题，不追问具体日期、不生成新行程，不改变已有计划。"
     "access 为各渠道权限，关闭的渠道不得引用或请求。只用本轮提供的真实工具结果。"
     "每题必须提供 topic，不从文案生成额外问题。未设预算不等于超支。"
+    "用户已要求排出具体行程，且日期、人数、路线明确时，按偏好选择一条可行路线，"
+    "把可选的节奏或线路差异放在正文，不为此停在草案或再问一轮。"
+    "没有硬冲突或必须先问的问题时，一次输出完整日程，stage=final_confirmation，decision_required=false。"
     "用户只要离线日程时，已知人数即可安排动线；年龄、身高只影响票价或房型时标记待核实，不因此中止排程。"
 )
 
@@ -40,6 +43,10 @@ def sync_facts(session: AgentSession, intent: TurnIntent) -> None:
     if f.start and f.end:
         answers["travel_date"] = f"{f.start} - {f.end}"
     session.answered_decisions = {key: str(value) for key, value in answers.items() if value}
+    # 重新选址时，清除旧请求，历史快照只供回看，不能作为新地点的交付依据。
+    if intent.mode == "plan" and intent.destination_choice and intent.destination_choice.kind == "explore":
+        session.trip_request = None
+        session.requires_revision = True
     if session.trip_request and not intent.reset:
         # 咨询中的假设不会进入 facts。部分修改也要同步旧行程，避免等待下一次规划时沿用旧值。
         fields = f.model_dump(include={"origin","destination","travelers","days"}, exclude_none=True)
@@ -156,42 +163,73 @@ def environment(provider: TravelContextProvider, intent: TurnIntent) -> TravelEn
                                     weather_context=weather)
 
 
-async def sources(builder: AgentContextBuilder, session: AgentSession, ctx: AgentStageContext, current: str) -> None:
+async def sources(builder: AgentContextBuilder, session: AgentSession, ctx: AgentStageContext, current: str,
+                  *, discovery_area: str = "") -> None:
     """按模型选择读取资料。笔记工具不再接收聊天历史，只传用户给过的白名单链接或公开主题。"""
     intent = session.intent
     f, access = intent.facts, intent.access
-    city = f.destination or f.city
+    city = discovery_area or f.destination or f.city
     p = ctx.payload
     p.update(travel_references=[], note_sources=[], photo_spots=[], available_tools=[])
     links = [url for m in session.messages if m.role == "user" for url in NOTE_LINK.findall(m.content)]
     pick = intent.note_index
     note = links[pick-1] if pick and pick <= len(links) else ""
     cache = builder.research_cache.for_turn(session.id, session.budget_state.through, intent, note)
-    if access.web and intent.web_query and city:
-        await pause_point()
-        target = GuideTarget(destination=city, days=f.days or 1)
-        if cache.web is None:
-            with phase("web"):
-                cache.web = await builder._search_travel_references(session, target, ctx.events)
-        else:
-            count("reuse.web")
-        p["travel_references"] = [r.model_dump(mode="json") for r in cache.web]
     channel = builder.xhs_research_provider
-    if access.notes and intent.notes_query and isinstance(channel, (XhsCliResearchProvider, XhsHttpResearchProvider)):
+    # 每个来源只写自己的结果。全部结束并通过暂停点后，按固定顺序提交缓存与事件。
+    web_result, note_result = Sources(), Sources()
+    web_allowed = bool(access.web and intent.web_query and city)
+    notes_allowed = access.notes and intent.notes_query and isinstance(channel, (XhsCliResearchProvider, XhsHttpResearchProvider))
+    if notes_allowed and pick and pick > len(links):
+        p["interaction_policy"] += "未找到指定的笔记，不能改搜其他内容。"
+        notes_allowed = False
+
+    async def web() -> None:
         await pause_point()
-        if pick and pick > len(links):
-            p["interaction_policy"] += "未找到指定的笔记，不能改搜其他内容。"
-        elif city or pick:
+        if cache.web is not None:
+            count("reuse.web")
+            web_result.web = cache.web
+        else:
+            with phase("web"):
+                web_result.web = await builder._search_travel_references(
+                    session, GuideTarget(destination=city, days=f.days or 1), web_result.events)
+                # 泛搜无结果时换成目的地文旅资料。原授权的笔记任务独立保留，失败不会吞掉另一渠道。
+                if not web_result.web and (discovery_area or intent.destination_choice):
+                    await pause_point()
+                    web_result.web = await builder._search_travel_references(
+                        session, GuideTarget(destination=f"{city} 文旅局 特色景点", days=f.days or 1), web_result.events)
+
+    async def notes() -> None:
+        nonlocal note_result
+        await pause_point()
+        if cache.notes is not None:
+            count("reuse.notes")
+            note_result.notes, note_result.explanation = cache.notes, cache.explanation
+        else:
             target = NoteTarget(city or "用户分享的笔记", [intent.note_topic] if intent.note_topic else [])
-            if cache.notes is None:
-                with phase("notes"):
-                    lookup = await initial_sources(channel, session, target, [note] if note else [])
-                ctx.events.extend(lookup.events)
-                cache.notes, cache.explanation = lookup.notes, lookup.explanation
-            else:
-                count("reuse.notes")
-            p["note_sources"] = [n.model_dump(mode="json") for n in cache.notes]
-            p["interaction_policy"] += cache.explanation
+            with phase("notes"):
+                note_result = await initial_sources(channel, session, target, [note] if note else [])
+
+    try:
+        async with asyncio.TaskGroup() as group:
+            if web_allowed:
+                group.create_task(web())
+            if notes_allowed and (city or pick):
+                group.create_task(notes())
+    except ExceptionGroup as errors:
+        if len(errors.exceptions) == 1:
+            raise errors.exceptions[0] from errors
+        raise
+    await pause_point()
+    if web_allowed:
+        cache.web = web_result.web
+        ctx.events.extend(web_result.events)
+        p["travel_references"] = [r.model_dump(mode="json") for r in cache.web]
+    if notes_allowed and (city or pick):
+        cache.notes, cache.explanation = note_result.notes, note_result.explanation
+        ctx.events.extend(note_result.events)
+        p["note_sources"] = [n.model_dump(mode="json") for n in cache.notes]
+        p["interaction_policy"] += cache.explanation
     if access.dining and intent.dining_city:
         await pause_point()
         with phase("dining"):
@@ -222,6 +260,11 @@ async def build_context(builder: AgentContextBuilder, session: AgentSession, sta
     p["turn_intent"] = intent.model_dump(mode="json", exclude={"reopen","pricing"}, exclude_none=True)
     if intent.pricing.max_cny is not None:
         p["turn_intent"]["price_cap_cny"] = intent.pricing.max_cny
+    if intent.mode == "plan" and intent.destination_choice and intent.destination_choice.kind == "explore":
+        from .destination_discovery import discovery_context
+        if area := discovery_context(session, ctx):
+            await sources(builder, session, ctx, current, discovery_area=area)
+        return ctx
     p["interaction_policy"] += POLICY
     if session.requires_revision:
         p["requires_revision"] = True

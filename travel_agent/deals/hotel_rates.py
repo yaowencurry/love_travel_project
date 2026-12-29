@@ -31,6 +31,12 @@ class Location(BaseModel):
         return self.distance(query) <= radius
 
 
+class Rating(BaseModel, frozen=True):
+    """评价数为空时无法区分星级与住客分数，不使用该评分。"""
+    score: Decimal = Field(gt=0, le=10, decimal_places=2)
+    count: int = Field(gt=0, le=100_000_000)
+
+
 class HotelRate(Location):
     """仅在内存内比较。本轮显示的金额均为一间房全程价，单晚价不参与换算。"""
     name: Label
@@ -43,8 +49,20 @@ class HotelRate(Location):
     refundable: bool | None = None
     tax_included: bool = False
     place: HotelPlace | None = None
+    # 同一房价中的公开对照价不参与合计。不同早餐/退改条款是互斥选项，不是附加费用。
+    public_total: Amount | None = None
+    advertiser: Label | None = None
+    rating: Rating | None = None
+    property_id: str = ""
+    # 公开城市与门牌用于关联住客评价，整段地址不透传搜索引擎。
+    city: str = ""
+    street_number: str = ""
+    checkin: str | None = None
+    alternatives: tuple[HotelRate, ...] = ()
+    pay_on_site: bool = False
+    extra_due: bool = False
 
-    @field_validator("name", "room")
+    @field_validator("name", "room", "advertiser")
     @classmethod
     def plain_text(cls, value: str | None) -> str | None:
         if value and (not value.strip() or re.search(r"www\.|https?[/]|\.com/", value, re.I)):

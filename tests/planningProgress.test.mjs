@@ -60,3 +60,23 @@ test("恢复沿用已有思考和工具结果，重放旧暂停不能覆盖新�
   assert.equal(next.pausedMs, 0);
   assert.equal(next.controlId, "another");
 });
+
+test("PROGRESS-01 展示截断仍在等待，完整保留收到的文字和状态，最终事件可以更新进度", () => {
+  // 对应截图的第 15 秒：仅详情告知展示上限。心跳不代表已经生成方案。
+  const events = [delta("a","公开摘要"),delta("a","","truncated"),event("agent.progress",{status:"running"})];
+  const view = planningProgress(events,"A",stage);
+  assert.equal(view.step,"等待规划结果");
+  assert.equal(view.active.text,"公开摘要");
+  assert.equal(view.active.state,"truncated");
+  assert.equal(planningProgress([...events,delta("b","整理","finished")],"A",stage).step,"正在整理结果");
+});
+
+test("PROGRESS-02 展开入口同时保留本阶段目标、下一步及公开内容", () => {
+  // 页面用 1280、390、320 宽验证点击和键盘展开，暂停失败可重试，恢复不重新建单。
+  const plan = {goal:"核对出行日期、人数和预算",next_step:"安排适合孩子的自驾路线"};
+  const view = planningProgress([event("agent.plan",plan),delta("one","出行需求已记录。")],"A",stage);
+  assert.equal(view.step,"正在思考");
+  assert.equal(view.goal,plan.goal);
+  assert.equal(view.nextStep,plan.next_step);
+  assert.equal(view.active.text,"出行需求已记录。");
+});

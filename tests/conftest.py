@@ -31,3 +31,14 @@ def offline_exchange_rate(monkeypatch):
     from travel_agent.deals.hotel_fx import rates
 
     monkeypatch.setattr(rates, "current", AsyncMock(return_value=None))
+
+
+@pytest.fixture(autouse=True)
+def offline_hotel_discovery(monkeypatch):
+    """普通离线测试不向外部检索或公开目录发请求，专门用例再注入合成的门店页。"""
+    from travel_agent.deals import hotel_discovery, hotel_reviews
+
+    monkeypatch.setattr(hotel_discovery, "search_exa", AsyncMock(side_effect=TimeoutError))
+    monkeypatch.setattr(hotel_discovery, "document", AsyncMock(side_effect=TimeoutError))
+    monkeypatch.setattr(hotel_discovery, "_cache", {})
+    monkeypatch.setattr(hotel_reviews, "_feedback", {})

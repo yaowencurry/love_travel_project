@@ -54,9 +54,16 @@ def landmark(name: str) -> str | None:
     return next((key for key in LANDMARKS if key.casefold() == label), None)
 
 
+def hotel_area(destination: str) -> str:
+    """统一酒店查询的区域描述。只去掉带城市名的“市中心”后缀，保留会展中心等具体地标。"""
+    name = destination.strip().removesuffix("附近").strip()
+    match = re.fullmatch(r"([一-鿿]{2,10})市中心", name)
+    return match[1] if match else name
+
+
 def hotel_center(q: Search) -> tuple[str, tuple[float, float]]:
     """两个供应商共用地名解析。地图选点优先，未知地标不退化为城市中心。"""
-    place = q.destination.strip().removesuffix("附近").strip().removesuffix("市")
+    place = hotel_area(q.destination).removesuffix("市")
     city, pair = LANDMARKS.get(landmark(place), (place, CENTERS.get(place)))
     if q.center:
         pair = (q.center.lat, q.center.lng)

@@ -23,6 +23,7 @@ from travel_agent.dianping import Dianping
 from travel_agent.departure_api import departure_lifespan, departure_router
 from travel_agent.departure_service import DepartureService
 from travel_agent.coach.context import with_hints
+from travel_agent.trip_references import with_research
 from travel_agent.coach.user_tools import ToolPlan, ToolRequest, choose_tools
 from travel_agent.agent_models import AddMessageRequest, CreateSessionRequest
 from travel_agent.config import load_runtime_env
@@ -124,7 +125,7 @@ def get_plan(session_id: str):
 @app.post("/api/agent/sessions", dependencies=[model_access])
 async def create_agent_session(request: CreateSessionRequest):
     try:
-        with with_hints(request.travel_hints):
+        with with_hints(request.travel_hints), with_research(request.research_scope):
             if request.origin_hint:
                 return await agent_service.create_session(request.message, origin_hint=request.origin_hint)
             return await agent_service.create_session(request.message)
@@ -175,7 +176,7 @@ async def retry_model_step(session_id: str, token: str):
 @app.post("/api/agent/sessions/{session_id}/messages", dependencies=[model_access])
 async def add_agent_message(session_id: str, request: AddMessageRequest):
     try:
-        with with_hints(request.travel_hints):
+        with with_hints(request.travel_hints), with_research(request.research_scope):
             return await agent_service.add_message(
                 session_id,
                 message=request.message,

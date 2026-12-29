@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from pydantic import ValidationError
 
 from ..turn_intent import TurnIntent
-from .adapters import LANDMARKS, landmark
+from .adapters import LANDMARKS, hotel_area, landmark
 from .client import SearchError
 from .models import Search
 
@@ -28,12 +28,45 @@ def legacy_party(previous: TurnIntent | None, messages: list[str]) -> list[str]:
             and (parts := "、".join(_PARTY.findall(text)))][-4:]
 
 
+def _explicit_family(text: str, travelers: int | None) -> tuple[int, list[int]] | None:
+    """只恢复本句明示的家庭人数与年龄。人数分组、年龄个数和总人数必须一致。
+
+    首轮模型有时漏掉成人数和年龄却写入已检查标记，导致下一轮不再查询历史。
+    不拼接不同消息的数字，不对假设、否定、年龄区间、不同房间或条件选择作猜测。
+    """
+    compact = "".join(text.split()).translate(_NUMERALS)
+    if re.search(r"假设|如果|比如|例如|不带|不去|不是|不住|分房|单独|分别住|可能|或者|还是|大约|左右|以下|以上|未满|[0-9][-~到至.][0-9]+岁", compact):
+        return None
+    groups = re.findall(r"(?<![0-9十])([1-8])大([1-3])小", compact)
+    ages = re.findall(r"(?<![0-9十])([0-9]{1,2})岁", compact)
+    if len(groups) != 1 or not ages:
+        return None
+    adults, children = map(int, groups[0])
+    values = list(map(int, ages))
+    if (children != len(values) or max(values) > 17 or travelers != adults+children
+            or compact.count("岁") != children):
+        return None
+    return adults, values
+
+
+def _set_party(intent: TurnIntent, adults: int, ages: list[int]) -> None:
+    """只校正模型把同行总数写入成人数的情况。另行指定的入住人数仍需按原规则校验。"""
+    f = intent.facts
+    f.adults, f.child_ages = adults, list(ages)
+    f.profile = "family_with_kids"
+    if intent.pricing.kinds == ["hotel"] and intent.pricing.adults == f.travelers:
+        intent.pricing.adults = adults
+
+
 def retain_party(intent: TurnIntent, previous: TurnIntent | None, legacy: list[str], text: str) -> None:
     """当前轮未变更同行人时，补回已确认年龄。旧档须人数、年龄和总人数三者吻合。"""
     f = intent.facts
     f.party_checked = True
+    if explicit := _explicit_family(text, f.travelers):
+        _set_party(intent, *explicit)
+        return
     if (not previous or intent.reset or not f.travelers or f.travelers != previous.facts.travelers
-            or f.profile != "family_with_kids" or previous.facts.profile != f.profile
+            or f.profile not in {"family_with_kids", "balanced_general"} or previous.facts.profile != "family_with_kids"
             or _PARTY.search(text) or re.search("不带|不去|换人|另开|分房|单独住", text)):
         return
     # 不用零散数字拼出一个家庭。跨次表述互相矛盾时，不能靠先后顺序擅自选择。
@@ -58,7 +91,7 @@ def retain_party(intent: TurnIntent, previous: TurnIntent | None, legacy: list[s
         return
     adults = adults or f.travelers - len(ages)
     if adults > 0 and adults + len(ages) == f.travelers:
-        f.adults, f.child_ages = adults, list(ages)
+        _set_party(intent, adults, ages)
 
 
 def wants_hotel(intent: TurnIntent | None, text: str) -> bool:
@@ -90,7 +123,12 @@ def _destination(intent: TurnIntent, text: str) -> str:
         raise SearchError("这趟行程有多个目的地，想查哪一站的住宿？")
     if not f.destination:
         raise SearchError("想查哪个城市或地标附近的酒店？")
-    return landmark(f.destination) or f.destination
+    # 模型可能把城市和地标分开保存。先看完整地名，再用已确认城市补全；
+    # 只有精确命中已知地标才合并，不能用出发地、相似后缀或助手建议猜城市。
+    full = landmark(f.destination)
+    if not full and f.city:
+        full = landmark(f.city.removesuffix("市") + f.destination)
+    return full or f.destination
 
 
 def hotel_search(intent: TurnIntent, text: str) -> Search:
@@ -98,7 +136,8 @@ def hotel_search(intent: TurnIntent, text: str) -> Search:
     if not wants_hotel(intent, text):
         raise SearchError("未获本轮酒店查价授权，没有发送查询。")
     f, p = intent.facts, intent.pricing
-    destination = _destination(intent, text)
+    # 只标准化给定位和查价用的地名，不改用户在行程中确认的原始地点。
+    destination = hotel_area(_destination(intent, text))
     if p.rooms != 1:
         raise SearchError("目前一次只能查一间房。想先按哪几位入住来查？")
     # 可单独指定住宿区间。只改入住日时不自动拼接旧退房日。

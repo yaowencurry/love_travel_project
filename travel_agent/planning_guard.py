@@ -43,8 +43,8 @@ def next_card(session: AgentSession, decision: ModelDecision, policy: DecisionPo
     """决定是否真的需要用户回答。交付、自动推进、咨询和模型纠错共用同一处判断。"""
     if consultation:
         card = continuation_card(session.stage)
-        if not session.intent:
-            _check_continuation(session, card)
+        # 语义识别只说明本轮想做什么，不能证明执行已经有进展。旧版和新版都核对上次入口。
+        _check_continuation(session, card, evidence_refused=decision._evidence_refused)
         return card
     if decision.stage == "error":
         raise PlanningStalled("本轮未生成可用行程，请补充或修改要求。")
@@ -56,7 +56,7 @@ def next_card(session: AgentSession, decision: ModelDecision, policy: DecisionPo
     return card
 
 
-def _check_continuation(session: AgentSession, card: DecisionCard) -> None:
+def _check_continuation(session: AgentSession, card: DecisionCard, *, evidence_refused: bool) -> None:
     """允许反复咨询。只有用户选择继续规划，模型却再次停在同一入口时才结束等待。"""
     message = next((m.content.strip() for m in reversed(session.messages) if m.role == "user"), "")
     # 单独的“继续规划”也可能是一次全新的要求，只有上一题确实是继续入口才拦截。
@@ -66,4 +66,8 @@ def _check_continuation(session: AgentSession, card: DecisionCard) -> None:
         return
     if (message == card.recommended_action
             or (card.title, card.recommended_action) in DecisionPolicy.parse_decision_message(message)):
+        if evidence_refused:
+            # 不展示未经核实的推荐或模型原稿，给出可直接输入的恢复方式。
+            raise PlanningStalled("吃住建议未通过核实，暂时没能生成可单独使用的路线。"
+                                  "已停止重复确认，你可以直接回复“只排游玩和交通”。")
         raise PlanningStalled("你已选择继续规划，但还没有生成新行程。已停止重复确认，请直接补充或修改要求。")

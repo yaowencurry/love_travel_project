@@ -14,13 +14,13 @@ import { ArrowUpOutlined, ArrowDownOutlined, EyeOutlined, MenuFoldOutlined, Menu
 import { ArtifactDrawer } from "./components/ArtifactDrawer";
 import { MessageList, WorkTraceBlock } from "./components/ConversationStream";
 import { DecisionCard } from "./components/DecisionCard";
+import { festivalHint } from "./selectors/springFestival";
 import { PlanBlockStream } from "./components/PlanBlockStream";
 import { TravelSidebar } from "./components/TravelSidebar";
 import { preferenceKey, normalizeDecisionItems, type DecisionAnswer } from "./decisionMessage";
 import { draftKey, readDraft } from "./decisionDraft";
 import { useAgentSession } from "./hooks/useAgentSession";
-import { buildDeliverySummary, deriveTaskTitle } from "./selectors/agentSelectors";
-import type { AgentStage } from "./types";
+import { buildDeliverySummary, deriveTaskTitle, stageLabels } from "./selectors/agentSelectors";
 import type { KeyboardEvent } from "react";
 import "./styles.css";
 import "./workspace.css";
@@ -30,16 +30,6 @@ import "./thread.css";
 import "./questions.css";
 const { Title } = Typography;
 const { TextArea } = Input;
-const stageLabels: Record<AgentStage | "", string> = {
-  requirements_review: "需求确认",
-  plan_draft: "行程草案",
-  budget_tradeoff: "预算取舍",
-  final_confirmation: "最终确认",
-  completed: "完成",
-  error: "错误",
-  "": "未开始"
-};
-
 export default function App() {
   const { message: toast } = AntApp.useApp();
   const agent = useAgentSession((message) => toast.error(message));
@@ -137,6 +127,8 @@ export default function App() {
   // 涉及订单的确认仍仅走决策输入；普通追问保留在同一会话。
   const pending=agent.pendingDecision;
   const session=agent.session;
+  // 仅从当前会话的用户消息提取春节建议，切换行程时不沿用旧草稿。
+  const festival = useMemo(() => pending && session ? festivalHint(session.messages) : undefined, [pending, session]);
   // 仅让本轮草案的候选进入当前回答，旧消息不会指向后来生成的方案。
   const candidates = pending?.stage === "plan_draft" && agent.latestSnapshot?.stage === pending.stage
     ? agent.latestSnapshot.candidate_plans : [];
@@ -203,7 +195,7 @@ export default function App() {
         </main>
         <div className="thread-dock">
           {pending?<DecisionCard latestButton={latestButton} key={decisionKey} storageKey={decisionKey} decision={pending}
-            preference={selectedPlan?.title} unsent={agent.advice} changeDraft={agent.setAdvice} onUseUnsent={() => agent.setAdvice("")}
+            festival={festival} preference={selectedPlan?.title} unsent={agent.advice} changeDraft={agent.setAdvice} onUseUnsent={() => agent.setAdvice("")}
             otherPlans={agent.recentPlans.filter(plan=>plan.id!==session?.id)} answers={decisionAnswers}
             loading={agent.loading} onAnswersChange={setDecisionAnswers} onSubmit={agent.submit}/>:
             <footer className="codex-composer">

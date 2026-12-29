@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from .trip_references import TravelReferences
 from typing import Literal
 from uuid import uuid4
 
@@ -136,6 +137,7 @@ class AgentEvent(BaseModel):
 
 
 class TripPlanResult(BaseModel):
+    travel_services: TravelReferences | None = None
     _prices = field_validator("hotel_options", "transport_options", "attraction_options")(verified_quotes)
     session_id: str
     stage: Stage

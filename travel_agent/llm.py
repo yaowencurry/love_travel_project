@@ -11,7 +11,7 @@ from travel_agent.agent_models import AgentStage, ModelDecision
 from travel_agent.model_access import personal_key
 from .run_metrics import count, remaining
 from travel_agent.budget_intent import BudgetReading, TurnReading, INSTRUCTION
-from travel_agent.turn_intent import INSTRUCTIONS
+from .planning_input import concise_reply, intent_instructions, planning_input, planning_schema, route_policy
 from travel_agent.prompts import STAGE_PROMPTS, SYSTEM_PROMPT
 from travel_agent import recommendation_policy as recommendations
 from travel_agent.reasoning_stream import read_decision_stream
@@ -82,37 +82,6 @@ class LLMConfig:
         )
 
 
-def planning_schema() -> dict[str, Any]:
-    """仅请求模型负责的输出。服务端自己计算的天气、预算和候选不需模型再生成或自证。"""
-    schema = ModelDecision.model_json_schema()
-    for key in ("domain_knowledge", "candidate_plans", "plan_evaluation", "weather_context",
-                "holiday_context", "temporal_context", "destination_context"):
-        schema["properties"].pop(key, None)
-    # 删除不可达的嵌套定义，保留日程、引用、查询和所有问题类型引用的完整约束。
-    definitions = schema.pop("$defs", {})
-    required = {}
-
-    def visit(value: object) -> None:
-        if isinstance(value, dict):
-            # 去掉自动生成的展示标题。properties 中也可能有名为 title 的真实字段，
-            # 只能删除字符串元数据，不能改变日程标题、必填项或枚举约束。
-            if isinstance(value.get("title"), str):
-                value.pop("title")
-            if "$ref" in value:
-                key = value["$ref"].rsplit("/", 1)[-1]
-                if key not in required:
-                    required[key] = definitions[key]
-                    visit(required[key])
-            for child in value.values():
-                visit(child)
-        elif isinstance(value, list):
-            for child in value:
-                visit(child)
-
-    visit(schema)
-    return {**schema, "$defs": required}
-
-
 class OpenAIChatClient:
     def __init__(self, config: LLMConfig | None = None) -> None:
         # 时段建议、笔记提取和偏好识别每次都会单独创建客户端，统一绑定当次密钥。
@@ -147,14 +116,14 @@ class OpenAIChatClient:
         config = self.resolved_config
         content = await self._complete({
             "model": config.model, "response_format": {"type": "json_object"},
-            "messages": [{"role": "system", "content": INSTRUCTION + INSTRUCTIONS}, {"role": "user", "content": context}],
+            "messages": [{"role": "system", "content": INSTRUCTION + intent_instructions(context)}, {"role": "user", "content": context}],
             **({"extra_body": {"thinking": {"type": "disabled"}}} if config.provider == "deepseek" else {}),
         })
         return TurnReading.model_validate_json(content or "{}")
 
     def build_chat_request(self, *, stage: AgentStage, payload: dict) -> dict[str, Any]:
         config = self.resolved_config
-        schema = planning_schema() if config.provider == "airouter" else ModelDecision.model_json_schema()
+        schema = planning_schema(payload) if config.provider == "airouter" or payload.get("destination_discovery") else ModelDecision.model_json_schema()
         content = {
             "stage": stage,
             # 只调整结构化输出阶段说明，保留统一的安全提示和其他提供方的协议。
@@ -165,7 +134,7 @@ class OpenAIChatClient:
                 "不需追问时显式写 decision_required=false。"
                 if config.provider == "airouter" else ""
             ),
-            "payload": payload,
+            "payload": planning_input(payload),
         }
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
@@ -219,6 +188,13 @@ class OpenAIChatClient:
                 return await read_decision_stream(completion)
         except Exception as exc:
             if self.resolved_config.provider != "deepseek":
+                # 代理错误页可能包含 HTML 和内部标识。SDK 的原始状态仍由评测监听器记录，
+                # 聊天、SSE 和归档只接收安全说明，已发出的请求不能在这里自动重发。
+                status = getattr(exc, "status_code", None)
+                if status == 400:
+                    raise RuntimeError("模型服务未接受本次请求，已保留输入，请稍后重试。") from None
+                if isinstance(status, int) and status >= 500:
+                    raise RuntimeError("模型服务暂时不可用，已保留输入，请稍后重试。") from None
                 raise
             status = getattr(exc, "status_code", None)
             hint = {
@@ -234,35 +210,54 @@ class OpenAIChatClient:
         # 用户说“住哪”但只要求比较两地交通时，第一轮就约束回答范围。
         # 保留原始上下文供其他阶段使用，避免在审核拒绝后才纠偏，额外消耗两次模型调用。
         intent = payload.get("turn_intent") or {}
-        if intent.get("required_visits") or intent.get("removed_places"):
+        if intent.get("mode") == "advice" and (intent.get("facts") or {}).get("child_ages"):
+            # 亲子行程的核对请求可能提到住宿。此时只复述条件，避免引入无证据的推荐。
+            payload = {**payload, "interaction_policy": payload.get("interaction_policy", "") + (
+                "若用户只让核对出行条件，简短复述目的地、日期及已知的成人数和儿童年龄。"
+                "不要推荐酒店、地区或餐饮，不要生成行程、选项或商户建议。"
+            )}
+        if intent.get("required_visits") or intent.get("removed_places") or intent.get("excluded_visits"):
             # 与改排复核使用同一份需求，第一次生成即说明核对范围，避免反复输出相同旧稿。
             payload = {**payload, "interaction_policy": payload.get("interaction_policy", "") + (
-                "在指定日的对应早中晚活动中落实 required_visits，保留用户原称呼，可括注全称。"
+                "在指定日的对应早中晚活动中落实 required_visits，同一地点有不同叫法时并列原称呼与全称。"
                 "交通要求写清实际去程和返程，类别要求给出具体活动。仅写进标题、摘要或否定句无效。"
-                "删除 removed_places 对应的活动。冲突时说明原因，不为通过检查虚构安排。"
+                "删除 removed_places 对应的活动。excluded_visits 只在指定日期和时段排除，其他必去时段仍要安排。"
+                "往返交通分开写去程和返程，返程用“返回”加出发城市全名，不用简称。冲突时说明原因，不为通过检查虚构安排。"
             )}
+        if not payload.get("destination_discovery") and (rules := route_policy(intent)):
+            payload = {**payload, "interaction_policy": payload.get("interaction_policy", "") + rules}
         compare = intent.get("mode") == "advice" and bool(intent.get("access_comparison"))
         if compare:
             payload = {**payload, "interaction_policy": payload.get("interaction_policy", "") + (
                 "仅比较用户给出的出发地点，围绕换乘、行李、时间逐一说明。结论只说从哪里出发更方便，"
                 "不建议住哪，不查酒店，不给未核实的班次。只回答咨询，不生成行程。"
             )}
+        sources = recommendations.Sources.from_context(payload)
+        if intent.get("mode") == "plan" and not sources.dining and not sources.prices and not sources.hotel_quotes:
+            # 在第一次生成就隔离无来源的推荐，减少整份日程重排。用户指定的活动仍须落实。
+            payload = {**payload, "interaction_policy": payload.get("interaction_policy", "") + (
+                "日程只写游览、交通、休息和用户指定的活动。用餐只留时间，住宿只复述用户指定的选择。"
+                "正文和日程均不自行推荐片区、店或菜品，overnight 为 null。"
+            )}
         decision = await self._plan(stage=stage, payload=payload)
         # 咨询、查价和改排都可能产生可见文本。用同一客户端、同一个超时与取消范围独立复核，
         # 不能仅靠模型自报要查价跳过，也不允许复核模型改写事实。
-        sources = recommendations.Sources.from_context(payload)
         result = await self._review_recommendations(decision, payload, sources)
         # 证据不足时，仅对仍有独立可答内容的请求尝试一次。不能让找店失败吞掉交通比较。
         # 不向模型回传被拒绝的内容。重排仍需独立复核，沿用本次取消信号和模型超时。
-        if ((compare or (decision.itinerary and not decision.advice_only)) and not decision.deal_query
+        if ((compare or recommendations.can_replan_route(decision, payload)) and not decision.deal_query
                 and not recommendations.accepted(decision, sources, result)):
+            if safe := recommendations.independent_route(decision, payload, result):
+                count("merchant.route_preserved")
+                return safe
             count("merchant.route_retry")
             route = {**payload, "available_tools": [], "dianping": None, "trip_prices": None,
                      "quotes": {}, "previous_prices": None}
             route["interaction_policy"] = payload.get("interaction_policy", "") + (
                 "删除住宿建议，只保留交通分析，不再调用工具。" if compare else
                 "本轮仅重新生成完整逐日游览安排，保留预算、日期、偏好及用户指定的活动。"
-                "只预留就餐和休息时间，不推荐菜品、商家或住宿区域。吃住交由用户自行安排。"
+                "日程仅写游览和交通，空闲时段写自由休息。用户不想换住处时只写不搬行李，"
+                "不替用户选落脚点。不要在任何字段提议吃住、菜品、商家或住宿区域。"
                 "meal_recommendations、suggestions 留空，overnight 为 null，不再次调用工具。"
             )
             decision = await self._plan(stage=stage, payload=route)
@@ -273,11 +268,16 @@ class OpenAIChatClient:
                 decision.suggestions = []
             sources = recommendations.Sources()
             result = await self._review_recommendations(decision, route, sources)
+            if safe := recommendations.independent_route(decision, route, result):
+                count("merchant.route_preserved")
+                return safe
         return recommendations.reviewed(decision, sources, result)
 
     async def _review_recommendations(self, decision: ModelDecision, payload: dict,
                                       sources: recommendations.Sources) -> str | None:
         """先清掉无合法来源的推荐字段，再只读审核正文，复核请求不能自行生成工具结果。"""
+        # 复核与展示使用完全相同的正文，不能在审核后追加或改写内容。
+        decision.message = concise_reply(decision.message, payload)
         recommendations.bind_recommendations(decision, sources)
         config = self.resolved_config
         return await self._complete({

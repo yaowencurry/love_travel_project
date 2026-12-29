@@ -158,7 +158,7 @@ export function useAgentSession(onError: (message: string) => void) {
     }
   }
 
-  async function submit(message: string) {
+  async function submit(message: string, researchScope?: "public" | "rates") {
     if (!session || loading || inFlight.current) {
       return;
     }
@@ -177,6 +177,7 @@ export function useAgentSession(onError: (message: string) => void) {
         sessionId: session.id,
         previous:session.messages.filter(m=>m.role==="assistant").at(-1),
         decisionId: pendingDecision?.id,
+        researchScope,
         message: text
       });
       // 收到成功响应再清除暂存。请求失败时仍能从本标签恢复并重试。

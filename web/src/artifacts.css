@@ -59,3 +59,17 @@
 @media(prefers-reduced-motion:no-preference){
   .trip-sheet button,.artifact-list button{transition:background-color .15s,border-color .15s}
 }
+
+/* 仅在选择目的地时展示。价格平台的授权单独勾选，不挤占输入框和提交按钮。 */
+.trip-research-options{display:grid;gap:4px;font-size:13px;line-height:1.5;color:#42554d}
+.trip-research-options label{display:flex;align-items:flex-start;gap:7px;cursor:pointer;padding:5px 0}
+.trip-research-options input{margin:3px 0 0;accent-color:#047857;flex:none}
+.route-references{padding:10px 8px;display:grid;gap:16px;border-top:1px solid #eee;overflow-wrap:anywhere}
+.route-references p,.route-references small{font-size:13px;line-height:1.6;color:#52665d;margin:4px 0}
+.route-reference{display:grid;gap:3px;margin-top:10px;padding-left:10px;border-left:2px solid #cde6da;line-height:1.6}
+.route-reference b{font-weight:550}
+/* 区分同一天的两餐，单店保持紧凑，窄屏下允许长酒店名和地址换行。 */
+.route-meals section{margin-top:12px;padding-top:10px;border-top:1px solid #eee}
+.route-meals section>strong{color:#047857;font-size:15px}
+.route-meals .route-reference{font-size:14px}
+.route-reference a{color:#047857;width:fit-content;font-size:13px;padding:4px 0}

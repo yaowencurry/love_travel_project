@@ -1,5 +1,16 @@
 import { toolHint } from "./tripArtifacts.ts";
-import type { AgentEvent, AgentSession, AgentSnapshot, QuoteOption } from "../types";
+import type { AgentEvent, AgentSession, AgentStage, AgentSnapshot, QuoteOption } from "../types";
+
+// 侧栏和执行记录共用同一组阶段文案，空值表示会话尚未开始。
+export const stageLabels: Record<AgentStage | "", string> = {
+  requirements_review: "需求确认",
+  plan_draft: "行程草案",
+  budget_tradeoff: "预算取舍",
+  final_confirmation: "最终确认",
+  completed: "完成",
+  error: "错误",
+  "": "未开始"
+};
 
 export function deriveTaskTitle(session: AgentSession | null) {
   if (session?.display_name) return session.display_name;

@@ -93,7 +93,8 @@ previous 是此前确认的上限。按时间顺序理解新增用户消息，�
 如“我们三个去两天，合计2400”“坐船去，俩人一共900”均为 total；“船票总共900”是票款，不改全程预算。
 完整规划的“金额包机酒/含机酒”表示总额已包含机票住宿，按 total 设置；若明确“仅限机酒”才是单项 package。
 单项不改变全程上限，action 用 keep，同时填 turn、expense_evidence 原文和 expense={"category":"transport","purpose":"cap","scope":"total","amount":正整数元}。
-单独问一顿饭或一晚房时，“总预算”仅属于该项。用途根据整条用户消息判断，expense_evidence 只摘录含金额的单个分句，
+单独问一顿饭或住宿时，“总预算”仅属于该项。纠错给出 expense_evidence_candidates 时，从符合原意的分句逐字复制，不额外拼接用途。
+用途根据整条用户消息判断，expense_evidence 只摘录含金额的单个分句，
 不要跨逗号拼接用途和金额。如“找家餐馆，总共200，三人”引用“总共200”，分类 meals，不设全程上限。
 category 可用 transport/lodging/meals/tickets/package/other；明确上限用 cap，单纯提供金额用 reference。城际往返预算属于 transport 上限，高铁合计金额没有预算字样属于 transport 参考数，不能改写成报价。已有分项不重复填。多项用 items 数组，每项同 expense 并附各自 evidence，不重复填 expense。取消分项用 remove_expenses 分类数组和 turn、evidence 原话，不取消其他上限。
 范围确有歧义用 unclear，limit 按 total 记录原数，turn 与 evidence 引用分项和金额的同一分句。人均还是整团不明确时也用 unclear，另填 unclear_basis="people"，引用含金额的原文，先问口径，不猜总额。
@@ -158,6 +159,13 @@ def _single_cost_clause(evidence: str) -> bool:
     return not re.search(r"[，,。；;！？\n]", text.strip("，,。；;！？")) and any(c.isalpha() for c in text)
 
 
+def _expense_clauses(source: str, amount: int) -> list[str]:
+    """只向纠错模型列出该轮金额所在的原文分句。绝不自动改写用途、补授权或把分项设成全程预算。"""
+    # 千分位内部不拆分，保留全角字符，避免模型按归一化的金额重写原话。
+    parts = re.split(r"[。；;！？\n]|(?<!\d)[，,]|[，,](?!\d{3}(?!\d))", source)
+    return [part for part in parts if _single_cost_clause(part) and positions(source, part, amount)]
+
+
 def _next_state(answer: BudgetReading, previous: BudgetState | None, through: str) -> BudgetState:
     """先校验用户证据再一次性写回。未决金额跨轮保留，撤销、换行程或明确指定新预算时失效。"""
     intent = answer.intent if isinstance(answer, TurnReading) else None
@@ -209,7 +217,9 @@ async def interpret_budget(session: AgentSession, pending: DecisionCard | None, 
     context = json.dumps({
         **({"legacy_party": party} if party else {}),
         "today": str(now), "next_monday": str(monday), "next_sunday": str(monday+timedelta(days=6)),
-        "previous_intent": prior.model_dump(mode="json", include={"facts","access"}, exclude_none=True) if prior else None,
+        "previous_intent": prior.model_dump(mode="json", include={
+            "facts", "access", "destination_choice", "required_visits", "excluded_visits", "removed_places", "deadline"
+        }, exclude_none=True) if prior else None,
         "last_assistant": next((m.content[:800] for m in reversed(session.messages) if m.role=="assistant"), ""),
         "sent_dates": [str(m.created_at.astimezone(ZoneInfo("Asia/Shanghai")).date()) for m in users[start:]],
         "previous": limit.model_dump() if limit else None,
@@ -222,6 +232,7 @@ async def interpret_budget(session: AgentSession, pending: DecisionCard | None, 
     # 两次请求共享同一份原始上下文。第一份回答即使部分合法，也不能修改旧状态或权限。
     deadline = asyncio.get_running_loop().time() + TURN_TIMEOUT_SECONDS
     for attempt in (1, 2):
+        candidates: list[str] = []
         try:
             with phase("intent", until=deadline):
                 async with asyncio.timeout_at(deadline):
@@ -238,10 +249,23 @@ async def interpret_budget(session: AgentSession, pending: DecisionCard | None, 
                 answer = answer.model_copy(update={"turn": 1})
             issue = _budget_issue(answer, turns, previous.pending_amount if can_reuse else None)
             issues = [issue] if issue else []
+            if (issue and issue.code == "unverified_expense" and answer.turn
+                    and 1 <= answer.turn <= len(turns) and attempt == 1):
+                # 仅向同一请求的纠错步骤提供原文，不把候选内容写入错误日志。
+                candidates = [part for expense, _ in _expenses(answer)
+                              for part in _expense_clauses(turns[answer.turn - 1], expense.amount)]
             # 线上模型偶尔只填写酒店与入住条件，把内层查价动作漏掉。只给一次结构纠错机会，
             # 不从品类或历史消息推断授权。再次漏填仍按原规则不发请求，保留其他有效任务。
             if attempt == 1 and isinstance(answer, TurnReading):
                 p = answer.intent.pricing
+                # 当前要查价却受旧权限限制时，允许模型复核一次用户是否明确恢复了渠道。
+                # 不代填任何授权。仍未给出有效原话时，下方 restrict 会继续保留旧禁令。
+                reopen = answer.intent.reopen.strip()
+                if (prior and not prior.access.prices and p.action == "search" and p.kinds == ["hotel"]
+                        and not (reopen and reopen in turns[-1])):
+                    issues.append(TurnIssue(field="intent.reopen", code="check_previous_price_access",
+                        hint="此前关闭了查价。仅当最新用户明确解除限制，才逐字引用恢复许可到 intent.reopen，"
+                             "并只打开明确获准的 access 渠道。仅询价不解除限制，保持关闭并填 pricing.action=none。"))
                 if (p.kinds == ["hotel"] and answer.intent.access.prices
                         and ("action" not in p.model_fields_set or
                              (p.action == "search" and not p.evidence.strip()))):
@@ -253,9 +277,12 @@ async def interpret_budget(session: AgentSession, pending: DecisionCard | None, 
             intent = answer.intent if isinstance(answer, TurnReading) else None
             if intent:
                 # 只有本会话已成功解释的上一轮可用于补全。先恢复日期和人数，再核对同行条件。
-                from .revision_facts import carry_confirmed
+                from .revision_facts import carry_confirmed, carry_route
                 carry_confirmed(intent, prior)
                 intent.restrict(prior, turns[-1])
+                from .destination_intent import resolve_destination
+                resolve_destination(intent, prior, turns[-1])
+                carry_route(intent, prior)
                 retain_party(intent, prior, party, turns[-1])
             if attempt == 2:
                 log_attempt(session.id, users[-1].id, attempt, "recovered", [])
@@ -266,6 +293,7 @@ async def interpret_budget(session: AgentSession, pending: DecisionCard | None, 
             context = json.dumps({
                 **json.loads(context),
                 "correction": Correction(attempt=2, issues=issues).model_dump(),
+                **({"expense_evidence_candidates": candidates} if candidates else {}),
                 "response_schema": TurnReading.model_json_schema(),
             }, ensure_ascii=False)
     raise RuntimeError("未能核对本次旅行要求，已保留输入，请重试。")

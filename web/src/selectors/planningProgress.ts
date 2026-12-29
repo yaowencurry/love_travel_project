@@ -100,7 +100,8 @@ export function planningProgress(events: AgentEvent[], sessionId: string, stage:
         run.state = data.state;
         runs.set(data.run_id, run);
         active = run;
-        step = data.state==="truncated" ? "思考展示已达上限，等待结果" : data.state === "finished" ? "正在整理结果" : "正在整理规划思路";
+        // 截断只限制可展示的文字。主状态描述任务，展示限制放在展开后的记录末尾。
+        step = data.state === "truncated" ? "等待规划结果" : data.state === "finished" ? "正在整理结果" : "正在思考";
         break;
       }
     }

@@ -36,6 +36,10 @@ async def prepare_context(service: AgentService, session: AgentSession, stage: A
     service._emit_events(stage_context.events)
     if stage_context.payload.get("temporal_context") or stage_context.payload.get("holiday_context") or stage_context.payload.get("weather_context"):
         service._emit_block(session, plan_view.environment_block(stage, stage_context.payload))
+    if stage_context.payload.get("destination_discovery"):
+        service._emit_thinking(session, stage=stage, phase="context", title="比较目的地",
+            summary="正在按出行要求比较玩法和限制。", evidence=["本轮要求"], status="running")
+        return stage_context
     for block in plan_view.running_blocks_for_stage(stage):
         service._emit_block(session, block)
     service._emit_thinking(

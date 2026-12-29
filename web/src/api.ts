@@ -19,6 +19,7 @@ export async function sendMessage(params: {
   sessionId: string;
   message: string;
   decisionId?: string;
+  researchScope?: "public" | "rates";
   action?: AgentAction;
   previous?: AgentSession["messages"][number];
 }): Promise<AgentSession> {
@@ -28,6 +29,7 @@ export async function sendMessage(params: {
     message: params.message,
     travel_hints: turn?.hints,
     decision_id: params.decisionId,
+    research_scope: params.researchScope,
     action: params.action,
   });
   const session=await parseResponse<AgentSession>(response);
