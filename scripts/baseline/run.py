@@ -221,6 +221,8 @@ async def main():
     async def one(case, run):
         queued = time.monotonic()
         async with gate.slot() as limit:
+            if limit is None:
+                return
             waited = time.monotonic() - queued
             key = f"{case['id']}-{run}"
             if args.recover:
@@ -236,9 +238,11 @@ async def main():
             existing = (batch / key / 'result.json').exists()
             row = await run_case(case, run, cfg, batch, concurrency=limit, queue_seconds=waited)
             if not existing:
-                gate.window.observe(row['calls'])
+                gate.observe(row['calls'])
     jobs = [(case, run) for run in range(1, 4) for case in cases]
     await asyncio.gather(*(one(*job) for job in jobs[:args.limit]))
+    if gate.stopped:
+        raise SystemExit("连续三个任务未能连接或通过鉴权，已停止新增请求。保留在途结果，恢复后只续跑未启动项。")
 
 
 if __name__ == '__main__':

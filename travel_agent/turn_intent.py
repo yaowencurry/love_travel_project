@@ -201,7 +201,10 @@ INSTRUCTIONS = """
 {"action":"keep","intent":{"mode":"plan","facts":{},"access":{"weather":true,"web":true,"notes":true,"dining":true,"prices":true}}}
 用户设置或取消预算时按上述 set 或 clear 要求补全对应字段，仍须同时返回 intent。
 你是唯一的需求理解器。previous_intent 是上一轮已确认事实和渠道权限。按用户消息时间和 today 北京日历理解。
-输出合并后的完整 facts，未提供的字段省略。明确给出天数和日期但只咨询时仍记录事实。用户改口采用新值，否定、引用、选择题未选项、设想和问价都不算修改。
+输出合并后的完整 facts，未提供的字段省略。改排中省略的出发地、目的地、人数、天数和出发日表示沿用，
+明确取消时写 null，日期改为待定还须写 flexible=true。仅改天数或出发日时可省略 end，由程序重算。
+明确给出天数和日期但只咨询时仍记录事实。用户改口采用新值，否定、引用、选择题未选项、设想和问价都不算修改。
+只输出任务相关字段，不重复默认值或空数组。action、intent.mode、facts、access 及全部渠道布尔值必须保留。
 只咨询、探讨假设或比较而不改行程用 mode=advice，规划、确认、纠正或继续用 plan。另起行程 reset=true，清空原事实。
 仅当用户明确要求先选住宿或节奏，choose_first 填 ["hotel"] 或 ["pace"]。
 只问日期、酒店入住日、预算口径或过敏原且要求等回答时，ask_first 分别填 travel_date、check_in、budget、allergy。仅日期待定、用户愿意灵活安排时不填。收到回答后清除。尚未查询只等入住日的酒店任务必须用 check_in，不能问出发日。

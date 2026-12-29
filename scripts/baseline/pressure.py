@@ -38,12 +38,32 @@ class Admission:
         self.window = Window(maximum)
         self.active = 0
         self.changed = asyncio.Condition()
+        self.disconnects = 0
+        self.stopped = False
+
+    def observe(self, calls):
+        """按完成的任务计数，单任务内部重连不能重复计数。停发后只排空在途任务。"""
+        self.window.observe(calls)
+        # 只对整个任务都未收到响应的连接故障熔断。读超时或模型答错仍保留原始评分。
+        if calls and all(not c.get("received") and (c.get("cause") in {"ConnectTimeout", "ConnectError"}
+                         or c.get("status") in {401, 402, 403}) for c in calls):
+            self.disconnects += 1
+            if self.disconnects >= 3:
+                self.stopped = True
+        elif calls:
+            self.disconnects = 0
 
     @asynccontextmanager
     async def slot(self):
         async with self.changed:
-            await self.changed.wait_for(lambda: self.active < self.window.limit)
-            self.active += 1
+            await self.changed.wait_for(lambda: self.stopped or self.active < self.window.limit)
+            admitted = not self.stopped
+            if admitted:
+                self.active += 1
+        if not admitted:
+            # 不创建任务目录，后续 resume 才能准确判断哪些需求从未发送。
+            yield None
+            return
         try:
             yield self.window.limit
         finally:

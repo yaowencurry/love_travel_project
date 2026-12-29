@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from travel_agent.agent_models import AgentStage, ModelDecision
 from travel_agent.model_access import personal_key
-from .run_metrics import count
+from .run_metrics import count, remaining
 from travel_agent.budget_intent import BudgetReading, TurnReading, INSTRUCTION
 from travel_agent.turn_intent import INSTRUCTIONS
 from travel_agent.prompts import STAGE_PROMPTS, SYSTEM_PROMPT
@@ -94,6 +94,10 @@ def planning_schema() -> dict[str, Any]:
 
     def visit(value: object) -> None:
         if isinstance(value, dict):
+            # 去掉自动生成的展示标题。properties 中也可能有名为 title 的真实字段，
+            # 只能删除字符串元数据，不能改变日程标题、必填项或枚举约束。
+            if isinstance(value.get("title"), str):
+                value.pop("title")
             if "$ref" in value:
                 key = value["$ref"].rsplit("/", 1)[-1]
                 if key not in required:
@@ -153,7 +157,14 @@ class OpenAIChatClient:
         schema = planning_schema() if config.provider == "airouter" else ModelDecision.model_json_schema()
         content = {
             "stage": stage,
-            "stage_instruction": STAGE_PROMPTS.get(stage, ""),
+            # 只调整结构化输出阶段说明，保留统一的安全提示和其他提供方的协议。
+            "stage_instruction": STAGE_PROMPTS.get(stage, "") + (
+                "\n按最小完整 JSON 输出，省略无关的可选字段、空数组和默认值。"
+                "正文简述建议和取舍，不逐字重复 itinerary。逐日保留早中晚、用户指定事项和必要风险。"
+                "修改时按最新事实一次返回完整新版，不再请用户确认已经确定的条件。"
+                "不需追问时显式写 decision_required=false。"
+                if config.provider == "airouter" else ""
+            ),
             "payload": payload,
         }
         messages = [
@@ -195,7 +206,15 @@ class OpenAIChatClient:
             config = self.resolved_config
             if config.provider == "airouter" and config.model == "gpt-5.5":
                 request = {**request, "reasoning_effort": "low"}
-            completion = await self.client.chat.completions.create(**request)
+            try:
+                completion = await self.client.chat.completions.create(**request)
+            except Exception as error:
+                # 仅恢复尚未建立连接的请求。读响应超时、限流、鉴权异常或用户取消
+                # 都不能重发，避免重复计算。仍由同一个阶段截止时间和外层取消控制。
+                if config.provider != "airouter" or not _can_reconnect(error):
+                    raise
+                count("gateway.connect_retry")
+                completion = await self.client.chat.completions.create(**request)
             if request.get("stream"):
                 return await read_decision_stream(completion)
         except Exception as exc:
@@ -301,6 +320,16 @@ class OpenAIChatClient:
             },
         ]
         return retry_request
+
+
+def _can_reconnect(error: Exception) -> bool:
+    """只在有剩余阶段预算时重连一次。不为无时限的独立调用增加等待。"""
+    import httpx
+    from openai import APITimeoutError
+
+    left = remaining()
+    return (isinstance(error, APITimeoutError) and isinstance(error.__cause__, httpx.ConnectTimeout)
+            and left is not None and left > 5)
 
 
 class FallbackModelClient:

@@ -206,7 +206,7 @@ async def interpret_budget(session: AgentSession, pending: DecisionCard | None, 
     context = json.dumps({
         **({"legacy_party": party} if party else {}),
         "today": str(now), "next_monday": str(monday), "next_sunday": str(monday+timedelta(days=6)),
-        "previous_intent": prior.model_dump(mode="json", include={"facts","access"}) if prior else None,
+        "previous_intent": prior.model_dump(mode="json", include={"facts","access"}, exclude_none=True) if prior else None,
         "last_assistant": next((m.content[:800] for m in reversed(session.messages) if m.role=="assistant"), ""),
         "sent_dates": [str(m.created_at.astimezone(ZoneInfo("Asia/Shanghai")).date()) for m in users[start:]],
         "previous": limit.model_dump() if limit else None,
@@ -249,6 +249,9 @@ async def interpret_budget(session: AgentSession, pending: DecisionCard | None, 
         if not issues:
             intent = answer.intent if isinstance(answer, TurnReading) else None
             if intent:
+                # 只有本会话已成功解释的上一轮可用于补全。先恢复日期和人数，再核对同行条件。
+                from .revision_facts import carry_confirmed
+                carry_confirmed(intent, prior)
                 intent.restrict(prior, turns[-1])
                 retain_party(intent, prior, party, turns[-1])
             if attempt == 2:
