@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="696" viewBox="0 0 720 696">
+  <title>一次纠错如何改变判定</title>
+  <defs>
+    <marker id="request" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <polygon points="0,0 9,5 0,10" fill="#5263a5"/>
+    </marker>
+    <marker id="reply" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="9" refY="6" orient="auto">
+      <polyline points="1,1 9,6 1,11" fill="none" stroke="#5263a5" stroke-width="1.6"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="720" height="696" fill="#ffffff"/>
+  <text x="360" y="55" text-anchor="middle" font-size="32" font-weight="700" fill="#1f2329">一次纠错如何改变判定</text>
+
+  <g stroke="#bbbfc4" stroke-width="1.2" stroke-dasharray="4 5">
+    <line x1="84" y1="126" x2="84" y2="600"/>
+    <line x1="336" y1="126" x2="336" y2="600"/>
+    <line x1="486" y1="126" x2="486" y2="600"/>
+    <line x1="636" y1="126" x2="636" y2="600"/>
+  </g>
+  <rect x="24" y="80" width="120" height="46" fill="#eae2fe" stroke="#dee0e3"/>
+  <rect x="276" y="80" width="120" height="46" fill="#f0f4fc" stroke="#dee0e3"/>
+  <rect x="426" y="80" width="120" height="46" fill="#f5f5f5" stroke="#dee0e3"/>
+  <rect x="576" y="80" width="120" height="46" fill="#f5f5f5" stroke="#dee0e3"/>
+  <g text-anchor="middle" font-size="20" font-weight="600" fill="#1f2329">
+    <text x="84" y="110">复核循环</text>
+    <text x="336" y="110">规划模型</text>
+    <text x="486" y="110">路线校验</text>
+    <text x="636" y="110">交付校验</text>
+  </g>
+
+  <g fill="#ffffff" stroke="#646a73" stroke-width="1">
+    <rect x="331" y="148" width="10" height="32"/>
+    <rect x="79" y="180" width="10" height="397"/>
+    <rect x="481" y="235" width="10" height="55"/>
+    <rect x="331" y="345" width="10" height="55"/>
+    <rect x="481" y="455" width="10" height="55"/>
+    <rect x="631" y="565" width="10" height="26"/>
+  </g>
+
+  <g stroke="#5263a5" stroke-width="1.5">
+    <line x1="331" y1="180" x2="89" y2="180" marker-end="url(#request)"/>
+    <line x1="89" y1="235" x2="481" y2="235" marker-end="url(#request)"/>
+    <line x1="481" y1="290" x2="89" y2="290" stroke-dasharray="7 5" marker-end="url(#reply)"/>
+    <line x1="89" y1="345" x2="331" y2="345" marker-end="url(#request)"/>
+    <line x1="331" y1="400" x2="89" y2="400" marker-end="url(#request)"/>
+    <line x1="89" y1="455" x2="481" y2="455" marker-end="url(#request)"/>
+    <line x1="481" y1="510" x2="89" y2="510" stroke-dasharray="7 5" marker-end="url(#reply)"/>
+    <line x1="89" y1="565" x2="631" y2="565" marker-end="url(#request)"/>
+  </g>
+  <g text-anchor="middle" font-size="19" fill="#1f2329">
+    <text x="210" y="169">③ 只有具体馆名</text>
+    <text x="408" y="224">检查活动</text>
+    <text x="210" y="279">缺少类别原词</text>
+    <text x="210" y="334">修正指令：保留原称呼</text>
+    <text x="210" y="389">④ 只补类别原词</text>
+    <text x="408" y="444">再次检查</text>
+    <text x="210" y="499">通过</text>
+    <text x="561" y="554">继续核对天数</text>
+  </g>
+
+  <rect x="144" y="619" width="432" height="44" rx="4" fill="#fef1ce"/>
+  <text x="360" y="648" text-anchor="middle" font-size="19" fill="#1f2329">两次检查之间，没有新增场馆证据</text>
+  <text x="708" y="684" text-anchor="end" font-size="10" fill="#8f959e">由 Mind AI 生成</text>
+</svg>

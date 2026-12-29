@@ -1,0 +1,452 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我做 Agent 开发时，如何设计多轮任务的执行流程？</title><style>pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+pre .hll { background-color: #ffffcc }
+pre { background: #f0f0f0; }
+pre .c { color: #60A0B0; font-style: italic } /* Comment */
+pre .err { border: 1px solid #F00 } /* Error */
+pre .k { color: #007020; font-weight: bold } /* Keyword */
+pre .o { color: #666 } /* Operator */
+pre .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+pre .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+pre .cp { color: #007020 } /* Comment.Preproc */
+pre .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+pre .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+pre .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+pre .gd { color: #A00000 } /* Generic.Deleted */
+pre .ge { font-style: italic } /* Generic.Emph */
+pre .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+pre .gr { color: #F00 } /* Generic.Error */
+pre .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+pre .gi { color: #00A000 } /* Generic.Inserted */
+pre .go { color: #888 } /* Generic.Output */
+pre .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+pre .gs { font-weight: bold } /* Generic.Strong */
+pre .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+pre .gt { color: #04D } /* Generic.Traceback */
+pre .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+pre .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+pre .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+pre .kp { color: #007020 } /* Keyword.Pseudo */
+pre .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+pre .kt { color: #902000 } /* Keyword.Type */
+pre .m { color: #40A070 } /* Literal.Number */
+pre .s { color: #4070A0 } /* Literal.String */
+pre .na { color: #4070A0 } /* Name.Attribute */
+pre .nb { color: #007020 } /* Name.Builtin */
+pre .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+pre .no { color: #60ADD5 } /* Name.Constant */
+pre .nd { color: #555; font-weight: bold } /* Name.Decorator */
+pre .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+pre .ne { color: #007020 } /* Name.Exception */
+pre .nf { color: #06287E } /* Name.Function */
+pre .nl { color: #002070; font-weight: bold } /* Name.Label */
+pre .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+pre .nt { color: #062873; font-weight: bold } /* Name.Tag */
+pre .nv { color: #BB60D5 } /* Name.Variable */
+pre .ow { color: #007020; font-weight: bold } /* Operator.Word */
+pre .w { color: #BBB } /* Text.Whitespace */
+pre .mb { color: #40A070 } /* Literal.Number.Bin */
+pre .mf { color: #40A070 } /* Literal.Number.Float */
+pre .mh { color: #40A070 } /* Literal.Number.Hex */
+pre .mi { color: #40A070 } /* Literal.Number.Integer */
+pre .mo { color: #40A070 } /* Literal.Number.Oct */
+pre .sa { color: #4070A0 } /* Literal.String.Affix */
+pre .sb { color: #4070A0 } /* Literal.String.Backtick */
+pre .sc { color: #4070A0 } /* Literal.String.Char */
+pre .dl { color: #4070A0 } /* Literal.String.Delimiter */
+pre .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+pre .s2 { color: #4070A0 } /* Literal.String.Double */
+pre .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+pre .sh { color: #4070A0 } /* Literal.String.Heredoc */
+pre .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+pre .sx { color: #C65D09 } /* Literal.String.Other */
+pre .sr { color: #235388 } /* Literal.String.Regex */
+pre .s1 { color: #4070A0 } /* Literal.String.Single */
+pre .ss { color: #517918 } /* Literal.String.Symbol */
+pre .bp { color: #007020 } /* Name.Builtin.Pseudo */
+pre .fm { color: #06287E } /* Name.Function.Magic */
+pre .vc { color: #BB60D5 } /* Name.Variable.Class */
+pre .vg { color: #BB60D5 } /* Name.Variable.Global */
+pre .vi { color: #BB60D5 } /* Name.Variable.Instance */
+pre .vm { color: #BB60D5 } /* Name.Variable.Magic */
+pre .il { color: #40A070 } /* Literal.Number.Integer.Long */
+/* 正文行宽以桌面约 42 个汉字为基准，窄屏下按容器宽度缩放。 */
+*{box-sizing:border-box}
+html{background:#fff;color:#253445;-webkit-text-size-adjust:100%}
+body{margin:0;font:17px/1.93 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:786px;margin:auto;padding:52px 30px 88px;overflow-wrap:anywhere}
+header{display:flex;align-items:center;justify-content:space-between;padding-bottom:15px;border-bottom:1px solid #d8dfe7;color:#126159;font-size:14px;font-weight:650;letter-spacing:.05em}
+header span{color:#647380;font-weight:400;letter-spacing:0}
+h1,h2,h3,strong{color:#13263b;font-weight:660}
+h1{text-wrap:balance;font-size:31px;line-height:1.38;letter-spacing:-.025em;margin:28px 0}
+h2{font-size:25px;line-height:1.5;margin:54px 0 18px;scroll-margin-top:20px}
+h3{margin:32px 0 14px;font-size:20px}
+p{margin:17px 0}
+ul{padding-left:1.4em}li{padding-left:.25em;margin:8px 0}li::marker{color:#197569}
+blockquote{margin:12px 0 24px;padding:13px 19px;border-left:3px solid #3c9086;background:#f2f8f7;color:#244d4d;font-size:16px}blockquote p{margin:0}
+img{width:100%;max-width:650px;display:block;margin:28px auto}
+a{color:#156a68;text-decoration:none}a:hover{text-decoration:underline}
+code{font: .89em/1.7 ui-monospace,"SFMono-Regular",Menlo,monospace;color:#195b6b;background:#eff4f7;padding:.12em .25em;border-radius:4px}
+pre{overflow:auto;background:#f6f8fa;border:1px solid #e2e9ed;padding:18px;border-radius:8px;font-size:14px;line-height:1.7;margin:22px 0}
+pre code{color:#20364c;font-size:inherit;padding:0;background:transparent}
+.wide{overflow:auto;margin:24px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.65}
+th,td{text-align:left;vertical-align:top;border:1px solid #dce4e9;padding:11px;min-width:76px}
+th{text-wrap:balance;background:#f1f5f7;color:#20364c}
+hr{margin:45px 0 22px;border:0;border-top:1px solid #d8e0e6}
+hr+p{color:#647380;font-size:14px}em{font-style:normal}
+nav{display:none}
+@media(min-width:1320px){nav{display:grid;gap:15px;position:fixed;left:calc(50% + 412px);width:212px;top:112px;font-size:13px;line-height:1.65}nav a{text-wrap:balance;color:#53687a}nav b{color:#152c40}}
+@media(max-width:650px){body{font-size:16px;line-height:1.85}main{padding:26px 18px 60px}h1{font-size:27px;margin:24px 0}h2{font-size:22px;margin:39px 0 14px}h3{font-size:18px}header{font-size:13px}blockquote{font-size:15px;padding:12px 14px}pre{font-size:13px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}table{font-size:13px}th,td{padding:7px;min-width:0}td code{font-size:12px}}
+@media print{nav{display:none}main{padding:0}body{font-size:12pt}h2,h3{break-after:avoid}pre,table,blockquote,img{break-inside:avoid}pre{white-space:pre-wrap}}
+</style></head>
+<body><main><header>Agent 开发手记　/　01<span>本地审阅稿</span></header>
+<article><h1>我做 Agent 开发时，如何设计多轮任务的执行流程？</h1>
+<p>我翻了 42 次多轮对话的评测记录，挑出了 11 次看起来最像 Bug 的结果。</p>
+<p>用户发来第二条消息，等这一轮停下来，<strong>从会话里读到的逐日安排，跟上一轮一字不差。</strong></p>
+<p>这里面有 7 次确实没改成，3 次就应该保持原样。最有意思的是剩下那 1 次，Agent 明明交付了新版，日程却一个字都没动。</p>
+<p>先看这 3 条追问。它们来自我开发的「旅行手记」的固定评测集，输入是合成的，回答和执行记录来自实际模型调用。</p>
+<p><strong>第一条，用户要换掉一个景点。</strong></p>
+<blockquote>
+<p>同行人脚扭了，取消龙门石窟，换成室内博物馆，别的条件不变。重排两天，还是离线。</p>
+</blockquote>
+<p><strong>第二条，用户想知道多一个人有什么影响。</strong></p>
+<blockquote>
+<p>如果再多带一人会怎样？只解释区别，实际仍按两个人，天一阁别改，不要重新查价。</p>
+</blockquote>
+<p><strong>第三条，用户发现自己报错了预算。</strong></p>
+<blockquote>
+<p>刚才钱说错了，每人1500，也就是两个人总共3000。保留中山陵，给我离线新版。</p>
+</blockquote>
+<p>第三条的原预算是两人合计 2200 元。核对前后两份结果，人数没变、日程没变，预算改成了 3000 元。要是我给评测加一条「新版日程必须和旧版不同」，就会逼着 Agent 为了证明自己干了活，顺手给用户换个景点。</p>
+<p>这个问题一路影响到我的架构设计。收到一条消息，程序得先搞清楚三件事。</p>
+<ul>
+<li>用户这次要求改变什么，又明确要求保留什么？</li>
+<li>模型可以自己往下做哪些事，哪些要停下来等用户？</li>
+<li>前端收到什么信号，才能告诉用户这次改好了？</li>
+</ul>
+<p>下面我沿着一次「发送」走一遍。重点讲讲我把哪些决定交给了模型，哪些检查留在了代码里，以及这套实现至今还会在哪儿判断错。</p>
+<h2 id="part-1">1. 从前端看，一次发送有两个结束时间</h2>
+<p>在网页上输入「取消龙门石窟」并点击发送，React 先向服务端提交消息。</p>
+<pre tabindex="0"><code class="language-http">POST /api/agent/sessions/{session_id}/messages
+</code></pre>
+<p>FastAPI 收到请求后，调用 <code>AgentService.add_message</code>。如果请求带了决策卡 ID，服务端先确认这张卡仍是当前待答的问题。接着取消旧的规划任务，保存用户消息，把新任务交给后台调度，再返回一份会话副本。</p>
+<p>这时，浏览器里的 POST 就可以结束了。模型可能还没开始处理这条消息。</p>
+<p>页面还通过另一个接口订阅 SSE，也就是服务端持续推送的事件流。</p>
+<pre tabindex="0"><code class="language-http">GET /api/agent/sessions/{session_id}/events
+</code></pre>
+<p>为什么多开一条通道？因为后台可能需要问一个问题、查一次资料、改两遍草稿，也可能直接回答一句话就结束。前端得知道<strong>现在可以让用户做什么</strong>。</p>
+<p>举个例子，模型已经说了「我会把龙门石窟换掉」，后台还没检查日程。页面可以展示进度，这时候就把「查看新行程」按钮挂出来，点进去很可能看到的还是龙门石窟。</p>
+<p>我在服务端用 <code>AgentSession</code> 保存这些信息。其中有四组字段，写前端时很容易混在一起。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>字段</th>
+<th>在这个例子里，它回答什么问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>messages</code></td>
+<td>用户说了什么，助手已经答了什么？</td>
+</tr>
+<tr>
+<td><code>stage</code>、<code>pending_decision</code></td>
+<td>任务走到哪一步，正在等谁做决定？</td>
+</tr>
+<tr>
+<td><code>snapshots</code></td>
+<td>到目前为止，系统保存过哪些阶段的方案？</td>
+</tr>
+<tr>
+<td><code>result</code></td>
+<td>当前有没有可以作为最终结果返回的方案？</td>
+</tr>
+</tbody>
+</table></div>
+<p>一段已经显示出来的答复、一份能回看的历史快照、一次新的交付，可以分别发生在三个时刻。</p>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI3MjAiIGhlaWdodD0iNzA0IiB2aWV3Qm94PSIwIDAgNzIwIDcwNCIgbGFuZz0iemgtQ04iPgogIDx0aXRsZT7kuIDmnaHmlrDmtojmga/vvIzkuInnp43lpITnkIbnu5Pmnpw8L3RpdGxlPgogIDxkZWZzPgogICAgPG1hcmtlciBpZD0iYXJyb3ciIG1hcmtlcldpZHRoPSI5IiBtYXJrZXJIZWlnaHQ9IjkiIHJlZlg9IjgiIHJlZlk9IjQuNSIgb3JpZW50PSJhdXRvIiBtYXJrZXJVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8cG9seWdvbiBwb2ludHM9IjAsMC41IDgsNC41IDAsOC41IiBmaWxsPSIjNjQ2YTczIi8+CiAgICA8L21hcmtlcj4KICA8L2RlZnM+CiAgPHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjcyMCIgaGVpZ2h0PSI3MDQiIGZpbGw9IiNmZmZmZmYiLz4KICA8dGV4dCB4PSIzNjAiIHk9IjU2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjMyIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMWYyMzI5Ij7kuIDmnaHmlrDmtojmga/vvIzkuInnp43lpITnkIbnu5Pmnpw8L3RleHQ+CgogIDxnIHN0cm9rZT0iIzY0NmE3MyIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogICAgPGxpbmUgeDE9IjM2MCIgeTE9IjE0MCIgeDI9IjM2MCIgeTI9IjE2NCIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz4KICAgIDxsaW5lIHgxPSIzNjAiIHkxPSIyMTIiIHgyPSIzNjAiIHkyPSIyMzYiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+CiAgICA8bGluZSB4MT0iMzYwIiB5MT0iMjg0IiB4Mj0iMzYwIiB5Mj0iMzA4IiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPgogICAgPGxpbmUgeDE9IjM2MCIgeTE9IjM1NiIgeDI9IjM2MCIgeTI9IjM5MCIvPgogICAgPHBvbHlsaW5lIHBvaW50cz0iMzYwLDM5MCAxMjgsMzkwIDEyOCw1ODgiIGZpbGw9Im5vbmUiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+CiAgICA8cG9seWxpbmUgcG9pbnRzPSIzNjAsMzkwIDQ3NiwzOTAgNDc2LDQ1MCIgZmlsbD0ibm9uZSIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz4KICAgIDxsaW5lIHgxPSI0NzYiIHkxPSI1MDIiIHgyPSI0NzYiIHkyPSI1MzQiLz4KICAgIDxwb2x5bGluZSBwb2ludHM9IjQ3Niw1MzQgMzYwLDUzNCAzNjAsNTg4IiBmaWxsPSJub25lIiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPgogICAgPHBvbHlsaW5lIHBvaW50cz0iNDc2LDUzNCA1OTIsNTM0IDU5Miw1ODgiIGZpbGw9Im5vbmUiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+CiAgICA8cG9seWxpbmUgcG9pbnRzPSI1NzIsNDc2IDY4NCw0NzYgNjg0LDMzMiA0OTcsMzMyIiBmaWxsPSJub25lIiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPgogIDwvZz4KICA8Y2lyY2xlIGN4PSIzNjAiIGN5PSIzOTAiIHI9IjMiIGZpbGw9IiM2NDZhNzMiLz4KICA8Y2lyY2xlIGN4PSI0NzYiIGN5PSI1MzQiIHI9IjMiIGZpbGw9IiM2NDZhNzMiLz4KCiAgPHJlY3QgeD0iMjI0IiB5PSI5MiIgd2lkdGg9IjI3MiIgaGVpZ2h0PSI0OCIgcng9IjYiIGZpbGw9IiNmNWY1ZjUiIHN0cm9rZT0iI2JiYmZjNCIvPgogIDxyZWN0IHg9IjIyNCIgeT0iMTY0IiB3aWR0aD0iMjcyIiBoZWlnaHQ9IjQ4IiByeD0iNiIgZmlsbD0iI2YwZjRmYyIgc3Ryb2tlPSIjYmJiZmM0Ii8+CiAgPHJlY3QgeD0iMjI0IiB5PSIyMzYiIHdpZHRoPSIyNzIiIGhlaWdodD0iNDgiIHJ4PSI2IiBmaWxsPSIjZjBmNGZjIiBzdHJva2U9IiNiYmJmYzQiLz4KICA8cmVjdCB4PSIyMjQiIHk9IjMwOCIgd2lkdGg9IjI3MiIgaGVpZ2h0PSI0OCIgcng9IjYiIGZpbGw9IiNlYWUyZmUiIHN0cm9rZT0iI2JiYmZjNCIvPgogIDxyZWN0IHg9IjM4MCIgeT0iNDUwIiB3aWR0aD0iMTkyIiBoZWlnaHQ9IjUyIiByeD0iNiIgZmlsbD0iI2YwZjRmYyIgc3Ryb2tlPSIjYmJiZmM0Ii8+CgogIDxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iMjAiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiMxZjIzMjkiPgogICAgPHRleHQgeD0iMzYwIiB5PSIxMjMiPueUqOaIt+WPkeadpeaWsOa2iOaBrzwvdGV4dD4KICAgIDx0ZXh0IHg9IjM2MCIgeT0iMTk1Ij7mnI3liqHnq6/or7vlj5bmhI/lm77lkozlt7LmnInnirbmgIE8L3RleHQ+CiAgICA8dGV4dCB4PSIzNjAiIHk9IjI2NyI+5oyJ5p2D6ZmQ5YeG5aSH5LiK5LiL5paHPC90ZXh0PgogICAgPHRleHQgeD0iMzYwIiB5PSIzMzkiPuaooeWei+aPkOWHuuWAmemAiTwvdGV4dD4KICAgIDx0ZXh0IHg9IjQ3NiIgeT0iNDgzIj7mnI3liqHnq6/lpI3moLjlgJnpgIk8L3RleHQ+CiAgPC9nPgoKICA8ZyBmb250LXNpemU9IjE3IiBmaWxsPSIjMWYyMzI5Ij4KICAgIDx0ZXh0IHg9IjE0NCIgeT0iNDIxIj7lj6rlkqjor6I8L3RleHQ+CiAgICA8dGV4dCB4PSI0NjAiIHk9IjQyMSIgdGV4dC1hbmNob3I9ImVuZCI+6ZyA6KaB5L+u5pS5PC90ZXh0PgogICAgPHRleHQgeD0iMzc2IiB5PSI1NjYiPumAmui/hzwvdGV4dD4KICAgIDx0ZXh0IHg9IjU3NiIgeT0iNTY2IiB0ZXh0LWFuY2hvcj0iZW5kIj7lhrLnqoHmnKrop6M8L3RleHQ+CiAgICA8dGV4dCB4PSI1ODciIHk9IjM5NCI+6L+Y5pyJ5py65Lya77yMPHRzcGFuIHg9IjU4NyIgZHk9IjI1Ij7ooaXmn6XmiJbkv67mraM8L3RzcGFuPjwvdGV4dD4KICA8L2c+CgogIDxyZWN0IHg9IjI4IiB5PSI1ODgiIHdpZHRoPSIyMDAiIGhlaWdodD0iNzQiIHJ4PSI2IiBmaWxsPSIjZjVmNWY1IiBzdHJva2U9IiNiYmJmYzQiLz4KICA8cmVjdCB4PSIyNjAiIHk9IjU4OCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSI3NCIgcng9IjYiIGZpbGw9IiNlYWUyZmUiIHN0cm9rZT0iI2JiYmZjNCIvPgogIDxyZWN0IHg9IjQ5MiIgeT0iNTg4IiB3aWR0aD0iMjAwIiBoZWlnaHQ9Ijc0IiByeD0iNiIgZmlsbD0iI2Y1ZjVmNSIgc3Ryb2tlPSIjYmJiZmM0Ii8+CiAgPGcgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSIyMCIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFmMjMyOSI+CiAgICA8dGV4dCB4PSIxMjgiIHk9IjYyMCI+562U5aSN77yMPHRzcGFuIHg9IjEyOCIgZHk9IjI2Ij7kv53nlZnljp/mlrnmoYg8L3RzcGFuPjwvdGV4dD4KICAgIDx0ZXh0IHg9IjM2MCIgeT0iNjMyIj7kuqTku5jmlrDniYjmnKw8L3RleHQ+CiAgICA8dGV4dCB4PSI1OTIiIHk9IjYyMCI+5pqC5YGc77yMPHRzcGFuIHg9IjU5MiIgZHk9IjI2Ij7nrYnlvoXnlKjmiLc8L3RzcGFuPjwvdGV4dD4KICA8L2c+CiAgPHRleHQgeD0iNzA4IiB5PSI2OTIiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtc2l6ZT0iMTAiIGZpbGw9IiM4Zjk1OWUiPueUsSBNaW5kIEFJIOeUn+aIkDwvdGV4dD4KPC9zdmc+" alt="一条新消息进入服务端后，模型提出候选。咨询保留原方案，修改经过复核后交付或暂停。" /></p>
+<p>图里只展开已交付任务被追问后的主要分支。实际运行时，如果用户明确说「先问我几个问题，选完再排」，程序还可以在准备外部资料前就停下来。</p>
+<h2 id="part-2">2. 先把旧结果收起来，再决定这轮能不能用它</h2>
+<p>先看服务端重新打开一个已完成会话时做的事。下面是 <code>AgentService._run_stage</code> 中的核心代码，省略了进度事件和周边逻辑。</p>
+<pre tabindex="0"><code class="language-python"><span class="c1"># 保存上次交付的结果和需求，给“只咨询”的分支留一个恢复点。</span>
+<span class="n">published</span> <span class="o">=</span> <span class="n">Published</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">session</span><span class="p">)</span>
+
+<span class="c1"># 用户可能在已完成的任务上继续修改，也可能在失败后重试。</span>
+<span class="c1"># 历史快照仍然可读，但先撤下当前结果，避免新任务超时后误交旧稿。</span>
+<span class="k">if</span> <span class="n">stage</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">&quot;completed&quot;</span><span class="p">,</span> <span class="s2">&quot;error&quot;</span><span class="p">}:</span>
+    <span class="n">stage</span> <span class="o">=</span> <span class="s2">&quot;plan_draft&quot;</span> <span class="k">if</span> <span class="n">session</span><span class="o">.</span><span class="n">snapshots</span> <span class="k">else</span> <span class="s2">&quot;requirements_review&quot;</span>
+    <span class="n">session</span><span class="o">.</span><span class="n">result</span> <span class="o">=</span> <span class="kc">None</span>
+</code></pre>
+<p>这几行代码看起来有些矛盾。既然要用上次的结果，为什么先把它清空？</p>
+<p>因为同一份旧数据有两种用途。</p>
+<p>用户说「别的条件不变」，模型需要从上一次的方案里读出西安出发、洛阳两天、两个人、总预算 2600 元。把历史清掉，下一句很可能就变成「请问您从哪里出发」。</p>
+<p>可如果这次模型超时了，旧方案还在 <code>result</code> 上，任何只检查 <code>if session.result</code> 的调用方，都有机会把第一天下午还在游龙门石窟的方案当成修改结果。</p>
+<p>所以我允许程序<strong>继续读旧方案，单独判断它能不能用于这次交付</strong>。历史快照还在，当前结果暂时为空。接下来要解决的是，拿什么做这个判断？</p>
+<h2 id="part-3">3. 让模型读懂一句话，让程序决定改哪些字段</h2>
+<p>「多带一人」和「多带一人会怎样」只差几个字。原来是两个人，如果直接从对话中抽取人数，两句话都可能得到 3。可第一句可能需要修改实际人数，第二句只是在讨论一个假设。</p>
+<p>在正式对话路径里，我会先让模型返回一份结构化的本轮意图，代码里的类型叫 <code>TurnIntent</code>。以换景点的那次执行为例，下面是归档中的部分字段。</p>
+<pre tabindex="0"><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;mode&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;plan&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;revise_route&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;removed_places&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;龙门石窟&quot;</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">&quot;required_visits&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">&quot;place&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;室内博物馆&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;day&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;period&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">&quot;access&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;weather&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;web&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;notes&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;dining&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;prices&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre>
+<p>这份结构拆开了三个独立的问题。要不要生成方案、要改动哪些活动、允许用哪些外部渠道。用户说的「还是离线」，在这个项目里限制外部资料和报价查询，模型本身仍通过接口调用。</p>
+<p>例如，组装上下文时，只有允许网页检索、模型提出了检索需求、手上也有目标城市，程序才会走到攻略查询分支。如果用户上一轮关了检索，这一轮模型又把开关填成了允许，程序还要检查它引用的恢复授权原文能否在最新消息里找到。这一步能拦住凭空编造的授权，遇到「我没说过可以联网」这种带否定的原话，单靠字符串匹配仍然不够。</p>
+<p>我刻意把「生成新版」和「必须重写路线」分成了两件事。在 <code>revision_required</code> 里，已有快照的前提下，程序会看用户有没有要求换路线、增删活动、改目的地、日期或天数等。单纯更正预算，不会因为金额变了就强制重写每天的安排。</p>
+<p>把开头三个例子放在一起就清楚了。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>本轮请求</th>
+<th>应该更新</th>
+<th>必须保留</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>换掉龙门石窟</td>
+<td>实际游览活动</td>
+<td>两人、两天、2600 元、离线限制</td>
+</tr>
+<tr>
+<td>如果多带一人</td>
+<td>增加一条解释假设的答复</td>
+<td>两人原案、天一阁、原预算，不重新查价</td>
+</tr>
+<tr>
+<td>总预算改为 3000</td>
+<td>新版里的总预算</td>
+<td>中山陵和离线限制，允许沿用日程</td>
+</tr>
+</tbody>
+</table></div>
+<p>这里还有个多轮应用特有的麻烦。<strong>同一条用户消息，后台可能处理好几个阶段。</strong> 如果每个阶段都重新读一遍「再多带一人」，很容易把同一次修改重复应用。</p>
+<p>项目里，<code>BudgetState.through</code> 记录上次理解到哪条用户消息。虽然这个类型名字里带着预算，它还保存着本轮意图。自动推进到下一阶段时，最后一条用户消息 ID 没变，程序直接复用已有读数。若用户中途又发了一句，旧任务读完意图后还要检查自己的消息 ID 是否仍是最新的，过期结果就放弃。</p>
+<p>这解决的是同一条消息被多个阶段重复处理的问题。用户连点两次发送，服务端收到了两个不同 ID，单靠这个字段就分辨不了。</p>
+<h2 id="part-4">4. 外层管任务走到哪了，内层管这份答案能不能用</h2>
+<p>做 Agent 时，有两个问题很容易都写成「再调一次模型」。</p>
+<p>一是需求已经确认，接下来该生成草案了。二是草案出来了，但用户要求两天，模型只给了一天。</p>
+<p>我把它们分成了两层。</p>
+<h3>外层按阶段推进</h3>
+<p><code>AgentService</code> 里有一张很短的默认阶段表。</p>
+<pre tabindex="0"><code class="language-python"><span class="c1"># 当前阶段没有问题需要用户回答时，服务端按此表确定下一阶段。</span>
+<span class="c1"># 这是默认顺序。追问已完成的任务可以从草案处重开，咨询也能提前返回。</span>
+<span class="n">NEXT_STAGE</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;requirements_review&quot;</span><span class="p">:</span> <span class="s2">&quot;plan_draft&quot;</span><span class="p">,</span>       <span class="c1"># 需求确认后生成草案</span>
+    <span class="s2">&quot;plan_draft&quot;</span><span class="p">:</span> <span class="s2">&quot;budget_tradeoff&quot;</span><span class="p">,</span>           <span class="c1"># 根据草案处理预算取舍</span>
+    <span class="s2">&quot;budget_tradeoff&quot;</span><span class="p">:</span> <span class="s2">&quot;final_confirmation&quot;</span><span class="p">,</span>   <span class="c1"># 核对最终方案</span>
+    <span class="s2">&quot;final_confirmation&quot;</span><span class="p">:</span> <span class="s2">&quot;completed&quot;</span><span class="p">,</span>         <span class="c1"># 通过检查后交付</span>
+<span class="p">}</span>
+</code></pre>
+<p>这个设计里有一个我很在意的细节。自动推进时，程序传给下一阶段的 <code>user_message</code> 是空字符串。</p>
+<p>如果图省事，给模型补一条「用户已确认，继续」，下一阶段就多了一条用户从来没说过的话。它究竟确认了路线，接受了超支，还是选中了报价？再往后做权限判断，连证据都被程序自己污染了。</p>
+<p>因此，能继续执行，只说明当前没有需要用户回答的问题。普通行程通过检查后就可以交付，系统不会因此替用户选定报价或预订。项目里的订单能力也只做模拟。</p>
+<h3>内层给模型有限的纠错机会</h3>
+<p>拿到候选方案后，服务端会进入 <code>AgentLoopRefiner.refine</code>。模型可以要求补查资料，程序也可以指出具体冲突，例如缺一天日程、引用的文字在来源里找不到、选中了候选列表之外的报价。</p>
+<p>有个容易被忽略的成本。<strong>补查一次资料，至少还要留一次模型决策的机会来消费结果。</strong></p>
+<p>我用项目里的一个离线测试来说明。这个测试用脚本控制模型返回，故意让资料查询失败，再让模型交出一份不完整的草案。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>阶段内的决策</th>
+<th>模型给出的内容</th>
+<th>服务端接下来怎么做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第 1 次</td>
+<td>请求补查资料</td>
+<td>查询失败，把工具暂不可用记入观察记录</td>
+</tr>
+<tr>
+<td>第 2 次</td>
+<td>给出草案，缺少逐日安排</td>
+<td>追加纠错要求，同时保留上次查询失败的记录</td>
+</tr>
+<tr>
+<td>第 3 次</td>
+<td>给出完整日程</td>
+<td>本次不再提供补查工具，复核通过后交付</td>
+</tr>
+</tbody>
+</table></div>
+<p>为什么第二次纠错还要带着第一次查询失败的记录？假如只把最新的错误「请补齐日程」发回去，模型就失去了一个重要前提。它知道自己需要补全答案，却不知道刚才那份资料根本没拿到。</p>
+<p>下面这段是循环里准备下一次输入的代码，保留了项目里的字段名。</p>
+<pre tabindex="0"><code class="language-python"><span class="c1"># 把本阶段已有的工具观察都带到下一次决策，避免后续纠错覆盖早先的失败。</span>
+<span class="n">followup</span><span class="p">[</span><span class="s2">&quot;agent_loop&quot;</span><span class="p">][</span><span class="s2">&quot;observations&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">observations</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+
+<span class="c1"># 已经尝试过的工具会从 available 中移除。</span>
+<span class="c1"># 如果下一次是最后一次决策，就不给模型留下“查完却没机会读结果”的分支。</span>
+<span class="n">followup</span><span class="p">[</span><span class="s2">&quot;available_tools&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">available</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">if</span> <span class="n">iteration</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_iterations</span> <span class="k">else</span> <span class="p">[]</span>
+<span class="p">)</span>
+</code></pre>
+<p>这里的上限是三次，包含进入复核循环时已经拿到的第一份候选。意图读取、其他阶段、专门的查价流程和底层请求重试另算。把这个 3 当成一条消息的模型调用上限，成本肯定算不准。</p>
+<p>到最后一次还有冲突怎么办？循环会抛出 <code>PlanningPaused</code>，外层把尚未解决的问题交给用户。如果同样的问题跨轮反复出现，还有一层检查会停止重复提问，恢复文字输入。</p>
+<h2 id="part-5">5. 到了交付这一步，三条追问走向了三个结果</h2>
+<h3>换景点，不能拿旧方案补缺</h3>
+<p>项目允许增量更新。模型这一轮只调整费用，没给逐日安排，程序可以从上一份快照带回日程。这个便利放到改路线时就很危险。</p>
+<p>在调用最终交付校验前，服务端会先决定校验器能不能拿到旧快照。</p>
+<pre tabindex="0"><code class="language-python"><span class="c1"># 改路线时不给校验器提供旧稿兜底。</span>
+<span class="c1"># 其他增量更新仍可复用已有日程，避免无关内容被重新生成。</span>
+<span class="n">previous</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">session</span><span class="o">.</span><span class="n">snapshots</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">session</span><span class="o">.</span><span class="n">snapshots</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">session</span><span class="o">.</span><span class="n">requires_revision</span>
+    <span class="k">else</span> <span class="kc">None</span>
+<span class="p">)</span>
+<span class="n">validate_delivery</span><span class="p">(</span><span class="n">decision</span><span class="p">,</span> <span class="n">session</span><span class="o">.</span><span class="n">trip_request</span><span class="p">,</span> <span class="n">previous</span><span class="p">)</span>
+</code></pre>
+<p><code>validate_delivery</code> 会核对需求是否存在，以及所有天数编号排完序后，是否恰好等于 1 到 N。只检查数组长度的话，写了两个「第 1 天」也能凑够两天。</p>
+<p>不过，禁止空稿继承挡不住另一种错误。模型完全可以把上一版两天的日程原样写回来。所以在更早的复核循环里，<code>stale_route</code> 还会比较每天早、中、晚的活动正文，并检查要求删除和新增的地点。只改标题或摘要，过不了活动检查。</p>
+<p>回到洛阳那次没改成的记录。事件里能看到第 2、3 次复核，随后是一个待处理的问题。旧快照仍在，当前结果为空。归档没有保存每一次被拒的候选文本，所以我只能确认系统没有交付新版，无法还原每一次模型具体写错了什么。</p>
+<h3>只问假设，要让回复留下，让假设退出</h3>
+<p>宁波那次，模型解释了多一张车票、房型容量和人均预算的变化。如果三人仍共用 2000 元，人均预算会从 1000 元降到约 667 元。</p>
+<p>这条解释值得保留。但下次用户问「那我们上午几点出发」，系统还得记得实际出行的是两个人。</p>
+<p>这时，开头保存的 <code>Published</code> 就派上了用场。咨询成功后，程序恢复原结果、行程需求、预算和已答问题，保留这次的新消息。用户这轮收紧的工具权限也要留下，否则一句「别重新查价」会被恢复旧状态的操作一起撤销。</p>
+<p>这也是我没有直接把整个会话回滚到上一个版本的原因。<strong>同一句话里可以同时有临时假设和持续生效的限制。</strong></p>
+<h3>只改预算，允许活动完全相同</h3>
+<p>南京那次，程序把总预算从 2200 元更新为 3000 元，保留中山陵和原来的两天日程。用户要求离线，答复也说明没有核实票价和住宿费用。</p>
+<p>这次交付能证明预算上限改了。至于实际花费能否控制在 3000 元以内，还缺报价。面向用户展示时，这两个结论也得分开。</p>
+<h2 id="part-6">6. 一个 completed，能告诉前端多少事？</h2>
+<p>以最后一条用户消息为界，我数了数这之后的快照事件（<code>agent.snapshot</code>）和完成事件（<code>agent.completed</code>）。下表来自同一批归档，省略了进度和工具事件。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>样本</th>
+<th style="text-align:right">快照数</th>
+<th style="text-align:right">完成次数</th>
+<th>第二轮结束时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>洛阳改排，第 1 次</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td>等待处理，旧日程仍可读</td>
+</tr>
+<tr>
+<td>洛阳改排，第 2 次</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">1</td>
+<td>交付一次，下午改为洛阳博物馆</td>
+</tr>
+<tr>
+<td>宁波咨询</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td>新增解释，恢复原来的已完成状态</td>
+</tr>
+<tr>
+<td>南京改预算</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">1</td>
+<td>交付一次，日程不变，预算更新</td>
+</tr>
+</tbody>
+</table></div>
+<p>为什么交付一次会多两份快照？在这两条记录里，服务端先保存了最终确认阶段的方案，随后又保存了带完成状态的版本。数快照会把一次交付算成两次。</p>
+<p>反过来看宁波那条，前端收到的是 <code>agent.stage</code>，数据为 <code>{&quot;stage&quot;:&quot;completed&quot;,&quot;restored&quot;:true}</code>。会话重新处于已完成状态，这一轮没有产生新的 <code>agent.completed</code> 事件。</p>
+<p>这里有个可以直接运行的小实验。下面把三段事件压缩成名字，保留上一轮的完成事件，模拟页面读档后又收到新消息的情况。</p>
+<pre tabindex="0"><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">delivered_this_turn</span><span class="p">(</span><span class="n">events</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;仅用于有追问的样本。user 代表本轮用户消息，其他名字代表服务端事件。&quot;&quot;&quot;</span>
+    <span class="c1"># 从后往前找，避免把第一轮已经完成的结果算进第二轮。</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">events</span><span class="p">)</span> <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">&quot;user&quot;</span><span class="p">)</span>
+    <span class="n">current</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">events</span><span class="p">[</span><span class="n">start</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:])</span>
+
+    <span class="c1"># 只判断本轮有没有新交付信号，不评价内容正确性。</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;agent.snapshot&quot;</span><span class="p">,</span> <span class="s2">&quot;agent.completed&quot;</span><span class="p">}</span> <span class="o">&lt;=</span> <span class="n">current</span>
+
+
+<span class="c1"># 第一轮已经交付过一次。三条分支共享这段历史。</span>
+<span class="n">history</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;agent.snapshot&quot;</span><span class="p">,</span> <span class="s2">&quot;agent.completed&quot;</span><span class="p">,</span> <span class="s2">&quot;user&quot;</span><span class="p">]</span>
+<span class="n">cases</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;修改未完成&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;agent.decision_required&quot;</span><span class="p">],</span>
+    <span class="s2">&quot;回答假设&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;agent.message&quot;</span><span class="p">,</span> <span class="s2">&quot;agent.stage&quot;</span><span class="p">],</span>
+    <span class="s2">&quot;交付新版&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;agent.snapshot&quot;</span><span class="p">,</span> <span class="s2">&quot;agent.snapshot&quot;</span><span class="p">,</span> <span class="s2">&quot;agent.completed&quot;</span><span class="p">],</span>
+<span class="p">}</span>
+<span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">tail</span> <span class="ow">in</span> <span class="n">cases</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">events</span> <span class="o">=</span> <span class="n">history</span> <span class="o">+</span> <span class="n">tail</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="s2">&quot;历史中完成过&quot;</span><span class="p">,</span> <span class="s2">&quot;agent.completed&quot;</span> <span class="ow">in</span> <span class="n">events</span><span class="p">,</span>
+          <span class="s2">&quot;本轮有新交付&quot;</span><span class="p">,</span> <span class="n">delivered_this_turn</span><span class="p">(</span><span class="n">events</span><span class="p">))</span>
+</code></pre>
+<p>第一列判断三个都是 <code>True</code>，第二列只有最后一个是 <code>True</code>。要是再拿第二列当任务成功率，回答假设的那次又会被扣分。</p>
+<p>这个实验简化自项目里的离线评分函数 <code>fresh_completion</code>。它依赖按会话顺序保存的事件，还要求同一时刻只有一个有效的规划任务。若将来允许两个任务并行写入同一会话，我会给每次执行分配独立 ID，再按 ID 关联消息、快照和完成事件。单靠「最后一条用户消息之后」就不够了。</p>
+<p>这也解释了为什么前端不能把订阅里收到的第一条完成事件当成刚刚那次请求的结果。服务端在新订阅建立时会重放已有事件。我的 React 代码先检查连接和会话，再按事件名和创建时间去重，读档里已有的事件也跳过。这里仍有一个限制，同名事件如果碰巧拥有相同时间戳，前端就可能把它们当成一条。</p>
+<h2 id="part-7">7. 最让我警惕的，是成功的那一次</h2>
+<p>回到开头的数字。那批评测有 15 道多轮题，每题执行 3 次。45 次里，3 次第一轮就出了错。剩下 42 次都有第二轮记录，也都能读到日程。</p>
+<p>我把这 42 次的前后两份逐日安排直接做了相等比较，再和按题目意图检查的结果交叉统计。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>两轮逐日安排</th>
+<th style="text-align:right">交付新版</th>
+<th style="text-align:right">正确保留原案并答复</th>
+<th style="text-align:right">缺少新交付</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>有变化</td>
+<td style="text-align:right">31</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>完全相同</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">3</td>
+<td style="text-align:right">7</td>
+</tr>
+</tbody>
+</table></div>
+<p>这张表回答了开头的疑问。还有一个问题，它回答不了。</p>
+<p>洛阳改排第二次成功了。第一天下午确实从龙门石窟换成了洛阳博物馆。但我把这两次运行提取出来的意图摆在了一起。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>同一句要求</th>
+<th>要移除的地点</th>
+<th>必须增加的活动</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第 1 次，暂停</td>
+<td>龙门石窟</td>
+<td>室内博物馆</td>
+</tr>
+<tr>
+<td>第 2 次，交付</td>
+<td>空</td>
+<td>空</td>
+</tr>
+</tbody>
+</table></div>
+<p>两次都识别出需要重排。第二次的模型给出了一份看起来合理的路线，程序却少了两条可以用来检查它的条件。</p>
+<p>我又做了一个对照实验。固定同一份旧路线和同一份成功交付的新版，只替换上表里的结构化意图，再跑当前的路线校验函数。用第二组意图，放行。换成第一组，拦截。校验器没能从「洛阳博物馆」几个字里确认它满足「室内博物馆」这个要求。</p>
+<p>这只能说明当前校验器面对相同候选时会给出不同判断。它不能证明第一次运行被拦的就是这份路线。</p>
+<p><strong>当模型既负责读题，又负责答题，程序拿模型读出来的条件去验收答案，漏掉的条件可能就此消失。</strong></p>
+<p>这是我做完这套执行流程后，仍然想解决的问题。下一篇会把这次实验完整拆开，用四份候选和两组意图，看哪些情况应该拦却放过了，哪些情况本该通过却被挡住了。</p>
+<p>如果是你来设计这道检查，用户要求「室内博物馆」，模型写了具体馆名，你会让程序查场馆属性、再请一个模型判断，还是把无法核实的部分标出来交给用户？如果用户同时要求离线，你的选择会变吗？</p>
+<hr />
+<p><em>Agent 开发手记 · 第 01 篇。文中数据来自 2026 年 12 月 29 日本地评测，使用固定合成题和真实模型响应。文章按当前代码讲解实现，脚本模拟的工具故障、已有记录的离线重算和模型实测分别标注。文中的交付统计只反映结构和事件检查，不代表所有活动、价格和出行条件均已核实。</em></p>
+</article></main><nav aria-label="文章目录"><b>本篇目录</b><a href="#part-1">1. 从前端看，一次发送有两个结束时间</a><a href="#part-2">2. 先把旧结果收起来，再决定这轮能不能用它</a><a href="#part-3">3. 让模型读懂一句话，让程序决定改哪些字段</a><a href="#part-4">4. 外层管任务走到哪了，内层管这份答案能不能用</a><a href="#part-5">5. 到了交付这一步，三条追问走向了三个结果</a><a href="#part-6">6. 一个 completed，能告诉前端多少事？</a><a href="#part-7">7. 最让我警惕的，是成功的那一次</a></nav></body></html>

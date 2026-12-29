@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="688" viewBox="0 0 720 688" role="img" aria-labelledby="title desc">
+  <title id="title">同一句要求，谁能读到？</title>
+  <desc id="desc">用户消息经意图提取与约束过滤形成 TurnIntent。偏好文本提供给规划模型；删除、必去、指定时段禁去等条件同时提供给规划模型和路线校验。模型生成的逐日活动也交给路线校验。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse">
+      <polygon points="0,0 8,4 0,8" fill="#646a73"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="720" height="688" fill="#ffffff"/>
+  <text x="360" y="54" text-anchor="middle" font-size="32" font-weight="700" fill="#1f2329">同一句要求，谁能读到？</text>
+
+  <rect x="269" y="86" width="182" height="44" rx="4" fill="#f5f5f5" stroke="#dee0e3" stroke-width="1.5"/>
+  <rect x="220" y="157" width="280" height="50" rx="4" fill="#f5f5f5" stroke="#dee0e3" stroke-width="1.5"/>
+  <rect x="261" y="234" width="198" height="48" rx="4" fill="#eae2fe" stroke="#8569cb" stroke-width="1.2"/>
+  <g text-anchor="middle" fill="#1f2329">
+    <text x="360" y="115" font-size="20">用户消息</text>
+    <text x="360" y="189" font-size="20" font-weight="600">意图提取与约束过滤</text>
+    <text x="360" y="266" font-size="23" font-weight="700">TurnIntent</text>
+  </g>
+  <line x1="360" y1="131" x2="360" y2="155" stroke="#646a73" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="360" y1="208" x2="360" y2="232" stroke="#646a73" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <line x1="360" y1="283" x2="360" y2="307" stroke="#646a73" stroke-width="1.5"/>
+  <polyline points="360,307 152,307 152,335" fill="none" stroke="#646a73" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <polyline points="360,307 538,307 538,335" fill="none" stroke="#646a73" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <circle cx="360" cy="307" r="2.6" fill="#646a73"/>
+
+  <rect x="36" y="337" width="232" height="82" rx="4" fill="#f0f4fc" stroke="#bbbfc4" stroke-width="1.5"/>
+  <rect x="392" y="337" width="292" height="82" rx="4" fill="#fef1ce" stroke="#d4b45b" stroke-width="1.3"/>
+  <g text-anchor="middle" fill="#1f2329">
+    <text x="152" y="371" font-size="21" font-weight="600">偏好文本</text>
+    <text x="152" y="398" font-size="18">facts.preferences</text>
+    <text x="538" y="385" font-size="19" font-weight="600">删除、必去、指定时段禁去</text>
+  </g>
+
+  <rect x="36" y="481" width="232" height="90" rx="4" fill="#f5f5f5" stroke="#bbbfc4" stroke-width="1.5"/>
+  <rect x="392" y="481" width="292" height="90" rx="4" fill="#f5f5f5" stroke="#bbbfc4" stroke-width="1.5"/>
+  <line x1="152" y1="420" x2="152" y2="479" stroke="#646a73" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="538" y1="420" x2="538" y2="479" stroke="#646a73" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="405" y1="420" x2="270" y2="494" stroke="#646a73" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <g text-anchor="middle" fill="#1f2329">
+    <text x="152" y="518" font-size="21" font-weight="600">规划模型</text>
+    <text x="152" y="547" font-size="18">生成候选方案</text>
+    <text x="538" y="518" font-size="21" font-weight="600">路线校验</text>
+    <text x="538" y="547" font-size="18">stale_route</text>
+  </g>
+  <polyline points="269,548 284,548 284,533 390,533" fill="none" stroke="#646a73" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="337" y="520" text-anchor="middle" font-size="17" fill="#1f2329">逐日活动</text>
+
+  <line x1="36" y1="604" x2="684" y2="604" stroke="#dee0e3" stroke-width="1.2"/>
+  <text x="360" y="642" text-anchor="middle" font-size="22" font-weight="700" fill="#1f2329">偏好里有原话，地点清单却可能为空</text>
+  <text x="708" y="676" text-anchor="end" font-size="10" fill="#8f959e">由 Mind AI 生成</text>
+</svg>

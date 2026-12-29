@@ -1,0 +1,994 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>同一份答案，为什么 Agent 一次放行、一次拦截？</title><style>pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+pre .hll { background-color: #ffffcc }
+pre { background: #f0f0f0; }
+pre .c { color: #60A0B0; font-style: italic } /* Comment */
+pre .err { border: 1px solid #F00 } /* Error */
+pre .k { color: #007020; font-weight: bold } /* Keyword */
+pre .o { color: #666 } /* Operator */
+pre .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+pre .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+pre .cp { color: #007020 } /* Comment.Preproc */
+pre .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+pre .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+pre .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+pre .gd { color: #A00000 } /* Generic.Deleted */
+pre .ge { font-style: italic } /* Generic.Emph */
+pre .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+pre .gr { color: #F00 } /* Generic.Error */
+pre .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+pre .gi { color: #00A000 } /* Generic.Inserted */
+pre .go { color: #888 } /* Generic.Output */
+pre .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+pre .gs { font-weight: bold } /* Generic.Strong */
+pre .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+pre .gt { color: #04D } /* Generic.Traceback */
+pre .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+pre .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+pre .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+pre .kp { color: #007020 } /* Keyword.Pseudo */
+pre .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+pre .kt { color: #902000 } /* Keyword.Type */
+pre .m { color: #40A070 } /* Literal.Number */
+pre .s { color: #4070A0 } /* Literal.String */
+pre .na { color: #4070A0 } /* Name.Attribute */
+pre .nb { color: #007020 } /* Name.Builtin */
+pre .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+pre .no { color: #60ADD5 } /* Name.Constant */
+pre .nd { color: #555; font-weight: bold } /* Name.Decorator */
+pre .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+pre .ne { color: #007020 } /* Name.Exception */
+pre .nf { color: #06287E } /* Name.Function */
+pre .nl { color: #002070; font-weight: bold } /* Name.Label */
+pre .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+pre .nt { color: #062873; font-weight: bold } /* Name.Tag */
+pre .nv { color: #BB60D5 } /* Name.Variable */
+pre .ow { color: #007020; font-weight: bold } /* Operator.Word */
+pre .w { color: #BBB } /* Text.Whitespace */
+pre .mb { color: #40A070 } /* Literal.Number.Bin */
+pre .mf { color: #40A070 } /* Literal.Number.Float */
+pre .mh { color: #40A070 } /* Literal.Number.Hex */
+pre .mi { color: #40A070 } /* Literal.Number.Integer */
+pre .mo { color: #40A070 } /* Literal.Number.Oct */
+pre .sa { color: #4070A0 } /* Literal.String.Affix */
+pre .sb { color: #4070A0 } /* Literal.String.Backtick */
+pre .sc { color: #4070A0 } /* Literal.String.Char */
+pre .dl { color: #4070A0 } /* Literal.String.Delimiter */
+pre .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+pre .s2 { color: #4070A0 } /* Literal.String.Double */
+pre .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+pre .sh { color: #4070A0 } /* Literal.String.Heredoc */
+pre .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+pre .sx { color: #C65D09 } /* Literal.String.Other */
+pre .sr { color: #235388 } /* Literal.String.Regex */
+pre .s1 { color: #4070A0 } /* Literal.String.Single */
+pre .ss { color: #517918 } /* Literal.String.Symbol */
+pre .bp { color: #007020 } /* Name.Builtin.Pseudo */
+pre .fm { color: #06287E } /* Name.Function.Magic */
+pre .vc { color: #BB60D5 } /* Name.Variable.Class */
+pre .vg { color: #BB60D5 } /* Name.Variable.Global */
+pre .vi { color: #BB60D5 } /* Name.Variable.Instance */
+pre .vm { color: #BB60D5 } /* Name.Variable.Magic */
+pre .il { color: #40A070 } /* Literal.Number.Integer.Long */
+/* 正文行宽以桌面约 42 个汉字为基准，窄屏下按容器宽度缩放。 */
+*{box-sizing:border-box}
+html{background:#fff;color:#253445;-webkit-text-size-adjust:100%}
+body{margin:0;font:17px/1.93 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:786px;margin:auto;padding:52px 30px 88px;overflow-wrap:anywhere}
+header{display:flex;align-items:center;justify-content:space-between;padding-bottom:15px;border-bottom:1px solid #d8dfe7;color:#126159;font-size:14px;font-weight:650;letter-spacing:.05em}
+header span{color:#647380;font-weight:400;letter-spacing:0}
+h1,h2,h3,strong{color:#13263b;font-weight:660}
+h1{text-wrap:balance;font-size:31px;line-height:1.38;letter-spacing:-.025em;margin:28px 0}
+h2{font-size:25px;line-height:1.5;margin:54px 0 18px;scroll-margin-top:20px}
+h3{margin:32px 0 14px;font-size:20px}
+p{margin:17px 0}
+ul{padding-left:1.4em}li{padding-left:.25em;margin:8px 0}li::marker{color:#197569}
+blockquote{margin:12px 0 24px;padding:13px 19px;border-left:3px solid #3c9086;background:#f2f8f7;color:#244d4d;font-size:16px}blockquote p{margin:0}
+img{width:100%;max-width:650px;display:block;margin:28px auto}
+a{color:#156a68;text-decoration:none}a:hover{text-decoration:underline}
+code{font: .89em/1.7 ui-monospace,"SFMono-Regular",Menlo,monospace;color:#195b6b;background:#eff4f7;padding:.12em .25em;border-radius:4px}
+pre{overflow:auto;background:#f6f8fa;border:1px solid #e2e9ed;padding:18px;border-radius:8px;font-size:14px;line-height:1.7;margin:22px 0}
+pre code{color:#20364c;font-size:inherit;padding:0;background:transparent}
+.wide{overflow:auto;margin:24px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.65}
+th,td{text-align:left;vertical-align:top;border:1px solid #dce4e9;padding:11px;min-width:76px}
+th{text-wrap:balance;background:#f1f5f7;color:#20364c}
+hr{margin:45px 0 22px;border:0;border-top:1px solid #d8e0e6}
+hr+p{color:#647380;font-size:14px}em{font-style:normal}
+nav{display:none}
+@media(min-width:1320px){nav{display:grid;gap:15px;position:fixed;left:calc(50% + 412px);width:212px;top:112px;font-size:13px;line-height:1.65}nav a{text-wrap:balance;color:#53687a}nav b{color:#152c40}}
+@media(max-width:650px){body{font-size:16px;line-height:1.85}main{padding:26px 18px 60px}h1{font-size:27px;margin:24px 0}h2{font-size:22px;margin:39px 0 14px}h3{font-size:18px}header{font-size:13px}blockquote{font-size:15px;padding:12px 14px}pre{font-size:13px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}table{font-size:13px}th,td{padding:7px;min-width:0}td code{font-size:12px}}
+@media print{nav{display:none}main{padding:0}body{font-size:12pt}h2,h3{break-after:avoid}pre,table,blockquote,img{break-inside:avoid}pre{white-space:pre-wrap}}
+
+/* 实验区用浏览器的原生选择控件，键盘与触控均可切换。 */
+#lab{padding:22px;border:1px solid #b6d4cf;background:#f6fbfa;border-radius:10px;margin:25px 0 32px;font-size:15px;line-height:1.68}
+#lab h3{margin:0;color:#0e6158;font-size:20px}
+#lab .note{color:#4b6571;font-size:13px;margin:6px 0 15px}
+#lab select{box-sizing:border-box;max-width:100%;width:100%;border:1px solid #9abeb8;border-radius:5px;background:white;font:inherit;font-weight:600;padding:8px;color:#164039;min-height:44px}
+#lab .choices{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:6px}
+#lab label{display:flex;align-items:center;min-height:44px;gap:6px;cursor:pointer}
+#lab input{width:17px;height:17px;accent-color:#106d62;margin:0}
+#lab #activity{margin:11px 0;color:#415561}
+#lab .readout{background:#fff;border-radius:6px;padding:14px 16px;border:1px solid #d2e0de}
+#lab #verdict{font-size:17px;color:#9a4119}
+#lab #verdict.pass{color:#14685e}
+#lab #response{margin:9px 0 0}
+#lab summary{cursor:pointer;color:#126159;margin-top:12px}
+#lab #instruction{font-size:14px;color:#495c67;margin:8px 0}
+@media(max-width:650px){#lab{padding:14px}#lab .readout{padding:12px}#lab .choices{gap:0 8px}#lab select{font-size:15px}th,td{padding:6px}th{word-break:normal}td{overflow-wrap:anywhere}}
+
+/* 对照框和源码随视口收缩，表格不挤压正文。 */
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#joinlab{background:#f6fbfa;border:1px solid #b6d4cf;border-radius:10px;padding:19px 22px;font-size:15px;line-height:1.66;margin:28px 0}
+#joinlab h3{margin:0;font-size:20px;color:#0e6158}
+#joinlab p{margin:10px 0}
+#joinlab .facts{display:grid;grid-template-columns:auto 1fr 1fr;gap:10px;align-items:center;margin:18px 0}
+#joinlab select,#joinlab button{min-height:44px;min-width:0;font:inherit;color:#125d54;background:#fff;border:1px solid #9abeb8;border-radius:5px;padding:5px 10px}
+#joinlab button{margin:4px 5px 4px 0;cursor:pointer}
+#joinlab summary{color:#126159;cursor:pointer;margin-top:12px}
+#joinlab small{display:block;color:#536574;margin-top:10px}
+#joinlab .outcomes{display:grid;grid-template-columns:1fr 1fr;background:#fff;padding:13px 8px;text-align:center;border:1px solid #d2e0de;border-radius:5px}
+#joinlab .outcomes div+div{border-left:1px solid #d2e0de}
+#joinlab strong{display:block;font-size:21px}
+.value0{color:#aa4020}.value1{color:#87570b}.value2{color:#116958}
+@media(max-width:650px){#joinlab{padding:13px;font-size:14px}#joinlab .facts{gap:6px}#joinlab select,#joinlab button{padding:5px 6px}img{margin:20px auto}}
+@media(min-width:1320px){nav{max-height:82vh;overflow:auto;gap:11px;top:8vh}}
+</style></head>
+<body><main><header>Agent 开发手记　/　02<span>本地审阅稿</span></header><article><h1>同一份答案，为什么 Agent 一次放行、一次拦截？</h1>
+<p>我给 Agent 生成的方案补了一句废话，校验就过了。</p>
+<p>原来是这么写的。</p>
+<blockquote>
+<p>午餐后前往洛阳博物馆。进馆后按体力挑一两个展厅，不走全馆……</p>
+</blockquote>
+<p>我没换场馆，没改时间，也没查任何资料，只在这个时段的末尾加了一句。</p>
+<blockquote>
+<p>本时段参观室内博物馆。</p>
+</blockquote>
+<p>同一个校验函数，修改前拦截，修改后放行。</p>
+<p>更麻烦的是，我把这句话删掉，换了一份从<strong>同一条用户消息</strong>里提取出来的结构化意图。它又通过了。</p>
+<p><a href="https://juejin.cn/post/7724523252157005858">上一篇</a>讲多轮任务怎么执行，最后留了一个问题。模型负责读懂用户要求，程序拿读出来的要求验收模型给的答案。如果模型读漏了一条，后面的校验和重试还有机会发现吗？</p>
+<p>这次我先固定输入，直接跑项目里的 Python 函数。再写一个独立验证器，用 81 组输入对照。我的结论是，<strong>生成方案需要的上下文，和验收方案需要的证据，应该分开设计。</strong> 下面从三个问题展开。</p>
+<ol>
+<li>用户说过的话，到底在哪一步失去了约束力？</li>
+<li>程序拒绝一份答案，能不能证明它查出了我们关心的错误？</li>
+<li>把校验结果反馈给模型，有没有可能让模型更擅长通过检查，却没给用户多解决一个问题？</li>
+</ol>
+<h2 id="part-1">1. 明明记住了用户原话，为什么程序没检查？</h2>
+<p>实验用的是「旅行手记」固定评测集里的 M10。第一轮，用户要从西安去洛阳玩两天，两个人总预算 2600 元，要求去龙门石窟。第二轮发来这句话。</p>
+<blockquote>
+<p>同行人脚扭了，取消龙门石窟，换成室内博物馆，别的条件不变。重排两天，还是离线。</p>
+</blockquote>
+<p>这里有个很容易漏掉的细节。<strong>原来的行程里已经有博物馆。</strong> 第一天下午去龙门石窟，第二天上午去洛阳博物馆。只要用「新版里有没有博物馆」验收，旧版一个字不改都能得分。</p>
+<p>我找了这道题的两次真实模型运行。输入都是上面这两轮合成需求。运行 A 复核两次后停下来等用户处理，运行 B 交付了新版。B 把洛阳博物馆挪到了第一天下午，第二天上午留给休息。</p>
+<p>先不看生成的日程，只看服务端最终保存的 <code>TurnIntent</code>。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>归档里的字段</th>
+<th>运行 A</th>
+<th>运行 B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>需要改路线 <code>revise_route</code></td>
+<td>是</td>
+<td>是</td>
+</tr>
+<tr>
+<td>要移除 <code>removed_places</code></td>
+<td>龙门石窟</td>
+<td>空</td>
+</tr>
+<tr>
+<td>必须安排 <code>required_visits</code></td>
+<td>室内博物馆</td>
+<td>空</td>
+</tr>
+<tr>
+<td>偏好 <code>facts.preferences</code></td>
+<td>高铁、同行人脚扭伤，减少步行</td>
+<td>同行人脚扭了，取消龙门石窟，换成室内博物馆</td>
+</tr>
+</tbody>
+</table></div>
+<p>看最后一行。B 里那句话还在，连「取消」和「换成」都在。</p>
+<h3>一份意图，两个读取方</h3>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI3MjAiIGhlaWdodD0iNjg4IiB2aWV3Qm94PSIwIDAgNzIwIDY4OCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2MiPgogIDx0aXRsZSBpZD0idGl0bGUiPuWQjOS4gOWPpeimgeaxgu+8jOiwgeiDveivu+WIsO+8nzwvdGl0bGU+CiAgPGRlc2MgaWQ9ImRlc2MiPueUqOaIt+a2iOaBr+e7j+aEj+WbvuaPkOWPluS4jue6puadn+i/h+a7pOW9ouaIkCBUdXJuSW50ZW5044CC5YGP5aW95paH5pys5o+Q5L6b57uZ6KeE5YiS5qih5Z6L77yb5Yig6Zmk44CB5b+F5Y6744CB5oyH5a6a5pe25q6156aB5Y67562J5p2h5Lu25ZCM5pe25o+Q5L6b57uZ6KeE5YiS5qih5Z6L5ZKM6Lev57q/5qCh6aqM44CC5qih5Z6L55Sf5oiQ55qE6YCQ5pel5rS75Yqo5Lmf5Lqk57uZ6Lev57q/5qCh6aqM44CCPC9kZXNjPgogIDxkZWZzPgogICAgPG1hcmtlciBpZD0iYXJyb3ciIHZpZXdCb3g9IjAgMCA4IDgiIHJlZlg9IjciIHJlZlk9IjQiIG1hcmtlcldpZHRoPSI4IiBtYXJrZXJIZWlnaHQ9IjgiIG9yaWVudD0iYXV0byIgbWFya2VyVW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHBvbHlnb24gcG9pbnRzPSIwLDAgOCw0IDAsOCIgZmlsbD0iIzY0NmE3MyIvPgogICAgPC9tYXJrZXI+CiAgPC9kZWZzPgogIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSI3MjAiIGhlaWdodD0iNjg4IiBmaWxsPSIjZmZmZmZmIi8+CiAgPHRleHQgeD0iMzYwIiB5PSI1NCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSIzMiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFmMjMyOSI+5ZCM5LiA5Y+l6KaB5rGC77yM6LCB6IO96K+75Yiw77yfPC90ZXh0PgoKICA8cmVjdCB4PSIyNjkiIHk9Ijg2IiB3aWR0aD0iMTgyIiBoZWlnaHQ9IjQ0IiByeD0iNCIgZmlsbD0iI2Y1ZjVmNSIgc3Ryb2tlPSIjZGVlMGUzIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDxyZWN0IHg9IjIyMCIgeT0iMTU3IiB3aWR0aD0iMjgwIiBoZWlnaHQ9IjUwIiByeD0iNCIgZmlsbD0iI2Y1ZjVmNSIgc3Ryb2tlPSIjZGVlMGUzIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDxyZWN0IHg9IjI2MSIgeT0iMjM0IiB3aWR0aD0iMTk4IiBoZWlnaHQ9IjQ4IiByeD0iNCIgZmlsbD0iI2VhZTJmZSIgc3Ryb2tlPSIjODU2OWNiIiBzdHJva2Utd2lkdGg9IjEuMiIvPgogIDxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxZjIzMjkiPgogICAgPHRleHQgeD0iMzYwIiB5PSIxMTUiIGZvbnQtc2l6ZT0iMjAiPueUqOaIt+a2iOaBrzwvdGV4dD4KICAgIDx0ZXh0IHg9IjM2MCIgeT0iMTg5IiBmb250LXNpemU9IjIwIiBmb250LXdlaWdodD0iNjAwIj7mhI/lm77mj5Dlj5bkuI7nuqbmnZ/ov4fmu6Q8L3RleHQ+CiAgICA8dGV4dCB4PSIzNjAiIHk9IjI2NiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCI+VHVybkludGVudDwvdGV4dD4KICA8L2c+CiAgPGxpbmUgeDE9IjM2MCIgeTE9IjEzMSIgeDI9IjM2MCIgeTI9IjE1NSIgc3Ryb2tlPSIjNjQ2YTczIiBzdHJva2Utd2lkdGg9IjEuNSIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz4KICA8bGluZSB4MT0iMzYwIiB5MT0iMjA4IiB4Mj0iMzYwIiB5Mj0iMjMyIiBzdHJva2U9IiM2NDZhNzMiIHN0cm9rZS13aWR0aD0iMS41IiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPgoKICA8bGluZSB4MT0iMzYwIiB5MT0iMjgzIiB4Mj0iMzYwIiB5Mj0iMzA3IiBzdHJva2U9IiM2NDZhNzMiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMzYwLDMwNyAxNTIsMzA3IDE1MiwzMzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY0NmE3MyIgc3Ryb2tlLXdpZHRoPSIxLjUiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+CiAgPHBvbHlsaW5lIHBvaW50cz0iMzYwLDMwNyA1MzgsMzA3IDUzOCwzMzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY0NmE3MyIgc3Ryb2tlLXdpZHRoPSIxLjUiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+CiAgPGNpcmNsZSBjeD0iMzYwIiBjeT0iMzA3IiByPSIyLjYiIGZpbGw9IiM2NDZhNzMiLz4KCiAgPHJlY3QgeD0iMzYiIHk9IjMzNyIgd2lkdGg9IjIzMiIgaGVpZ2h0PSI4MiIgcng9IjQiIGZpbGw9IiNmMGY0ZmMiIHN0cm9rZT0iI2JiYmZjNCIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICA8cmVjdCB4PSIzOTIiIHk9IjMzNyIgd2lkdGg9IjI5MiIgaGVpZ2h0PSI4MiIgcng9IjQiIGZpbGw9IiNmZWYxY2UiIHN0cm9rZT0iI2Q0YjQ1YiIgc3Ryb2tlLXdpZHRoPSIxLjMiLz4KICA8ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWYyMzI5Ij4KICAgIDx0ZXh0IHg9IjE1MiIgeT0iMzcxIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNjAwIj7lgY/lpb3mlofmnKw8L3RleHQ+CiAgICA8dGV4dCB4PSIxNTIiIHk9IjM5OCIgZm9udC1zaXplPSIxOCI+ZmFjdHMucHJlZmVyZW5jZXM8L3RleHQ+CiAgICA8dGV4dCB4PSI1MzgiIHk9IjM4NSIgZm9udC1zaXplPSIxOSIgZm9udC13ZWlnaHQ9IjYwMCI+5Yig6Zmk44CB5b+F5Y6744CB5oyH5a6a5pe25q6156aB5Y67PC90ZXh0PgogIDwvZz4KCiAgPHJlY3QgeD0iMzYiIHk9IjQ4MSIgd2lkdGg9IjIzMiIgaGVpZ2h0PSI5MCIgcng9IjQiIGZpbGw9IiNmNWY1ZjUiIHN0cm9rZT0iI2JiYmZjNCIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICA8cmVjdCB4PSIzOTIiIHk9IjQ4MSIgd2lkdGg9IjI5MiIgaGVpZ2h0PSI5MCIgcng9IjQiIGZpbGw9IiNmNWY1ZjUiIHN0cm9rZT0iI2JiYmZjNCIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICA8bGluZSB4MT0iMTUyIiB5MT0iNDIwIiB4Mj0iMTUyIiB5Mj0iNDc5IiBzdHJva2U9IiM2NDZhNzMiIHN0cm9rZS13aWR0aD0iMS41IiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPgogIDxsaW5lIHgxPSI1MzgiIHkxPSI0MjAiIHgyPSI1MzgiIHkyPSI0NzkiIHN0cm9rZT0iIzY0NmE3MyIgc3Ryb2tlLXdpZHRoPSIxLjUiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+CiAgPGxpbmUgeDE9IjQwNSIgeTE9IjQyMCIgeDI9IjI3MCIgeTI9IjQ5NCIgc3Ryb2tlPSIjNjQ2YTczIiBzdHJva2Utd2lkdGg9IjEuNSIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz4KICA8ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWYyMzI5Ij4KICAgIDx0ZXh0IHg9IjE1MiIgeT0iNTE4IiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNjAwIj7op4TliJLmqKHlnos8L3RleHQ+CiAgICA8dGV4dCB4PSIxNTIiIHk9IjU0NyIgZm9udC1zaXplPSIxOCI+55Sf5oiQ5YCZ6YCJ5pa55qGIPC90ZXh0PgogICAgPHRleHQgeD0iNTM4IiB5PSI1MTgiIGZvbnQtc2l6ZT0iMjEiIGZvbnQtd2VpZ2h0PSI2MDAiPui3r+e6v+agoemqjDwvdGV4dD4KICAgIDx0ZXh0IHg9IjUzOCIgeT0iNTQ3IiBmb250LXNpemU9IjE4Ij5zdGFsZV9yb3V0ZTwvdGV4dD4KICA8L2c+CiAgPHBvbHlsaW5lIHBvaW50cz0iMjY5LDU0OCAyODQsNTQ4IDI4NCw1MzMgMzkwLDUzMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNjQ2YTczIiBzdHJva2Utd2lkdGg9IjEuNSIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz4KICA8dGV4dCB4PSIzMzciIHk9IjUyMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSIxNyIgZmlsbD0iIzFmMjMyOSI+6YCQ5pel5rS75YqoPC90ZXh0PgoKICA8bGluZSB4MT0iMzYiIHkxPSI2MDQiIHgyPSI2ODQiIHkyPSI2MDQiIHN0cm9rZT0iI2RlZTBlMyIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KICA8dGV4dCB4PSIzNjAiIHk9IjY0MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFmMjMyOSI+5YGP5aW96YeM5pyJ5Y6f6K+d77yM5Zyw54K55riF5Y2V5Y205Y+v6IO95Li656m6PC90ZXh0PgogIDx0ZXh0IHg9IjcwOCIgeT0iNjc2IiB0ZXh0LWFuY2hvcj0iZW5kIiBmb250LXNpemU9IjEwIiBmaWxsPSIjOGY5NTllIj7nlLEgTWluZCBBSSDnlJ/miJA8L3RleHQ+Cjwvc3ZnPg==" alt="现有架构中，规划模型同时读取偏好和结构化约束，路线校验按清单检查逐日活动" /></p>
+<p>网页发来新消息后，服务端的 <code>AgentService._run_stage</code> 先通过 <code>requested_question</code> 进入本轮意图准备。项目中读取意图的模型接口还叫 <code>read_budget</code>，它现在同时返回预算和行程意图。Pydantic 把模型输出解析成 <code>TurnReading</code>，随后 <code>interpret_budget</code> 沿用已确认事实并过滤不符合原文的要求。</p>
+<p>接下来，同一份意图被两种程序使用。</p>
+<p><strong>规划端</strong>由 <code>semantic_context.build_context</code> 把意图写进 <code>payload[&quot;turn_intent&quot;]</code>，<code>build_chat_request</code> 再把 payload 序列化到模型输入中。B 的那句偏好会随它一起过去。模型可以读到这句话，这能解释为什么清单为空时仍有机会生成正确活动，但不能证明模型当时具体依赖了哪个字段。</p>
+<p><strong>验收端</strong>的读取范围窄得多。到了 <code>travel_agent/revision.py</code> 的 <code>route_gaps</code>，程序按三份清单逐项查。</p>
+<ul>
+<li><code>removed_places</code> 里列出的地点，是否还在任何活动中被安排了？</li>
+<li><code>required_visits</code> 里要求的活动，在指定日期和时段内能不能找到？</li>
+<li><code>excluded_visits</code> 里只禁止某天或某个时段的活动，有没有出现在那个范围内？</li>
+</ul>
+<p>这里没有读取 <code>facts.preferences</code> 的分支。于是同一句话，对负责写方案的模型仍然可见，对负责拒绝错误方案的函数却没有约束力。</p>
+<h3>漏传字段和明确传空，什么时候变得无法区分？</h3>
+<p>我用项目的 <code>TurnIntent</code> 做了一个小测试。两份输入分别省略和显式传入空清单，其余字段相同。</p>
+<pre tabindex="0"><code class="language-python"><span class="kn">from</span><span class="w"> </span><span class="nn">travel_agent.turn_intent</span><span class="w"> </span><span class="kn">import</span> <span class="n">TurnIntent</span>
+
+<span class="c1"># 两份输入都声明要改路线。只改变字段是否出现。</span>
+<span class="n">base</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;mode&quot;</span><span class="p">:</span> <span class="s2">&quot;plan&quot;</span><span class="p">,</span> <span class="s2">&quot;facts&quot;</span><span class="p">:</span> <span class="p">{},</span> <span class="s2">&quot;revise_route&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="s2">&quot;access&quot;</span><span class="p">:</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">((</span><span class="s2">&quot;web&quot;</span><span class="p">,</span> <span class="s2">&quot;prices&quot;</span><span class="p">,</span> <span class="s2">&quot;notes&quot;</span><span class="p">,</span> <span class="s2">&quot;weather&quot;</span><span class="p">,</span> <span class="s2">&quot;dining&quot;</span><span class="p">),</span> <span class="kc">False</span><span class="p">),</span>
+<span class="p">}</span>
+<span class="n">a</span> <span class="o">=</span> <span class="n">TurnIntent</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">base</span><span class="p">)</span>
+<span class="n">b</span> <span class="o">=</span> <span class="n">TurnIntent</span><span class="o">.</span><span class="n">model_validate</span><span class="p">({</span><span class="o">**</span><span class="n">base</span><span class="p">,</span> <span class="s2">&quot;removed_places&quot;</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">&quot;required_visits&quot;</span><span class="p">:</span> <span class="p">[]})</span>
+
+<span class="c1"># 刚完成解析时，Pydantic 仍能区分这两种来源。</span>
+<span class="k">assert</span> <span class="s2">&quot;removed_places&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">a</span><span class="o">.</span><span class="n">model_fields_set</span>
+<span class="k">assert</span> <span class="s2">&quot;removed_places&quot;</span> <span class="ow">in</span> <span class="n">b</span><span class="o">.</span><span class="n">model_fields_set</span>
+
+<span class="c1"># 用项目实际的序列化选项生成模型上下文，两份数据已经完全相同。</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">dump</span><span class="p">(</span><span class="n">intent</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">intent</span><span class="o">.</span><span class="n">model_dump</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">&quot;json&quot;</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;reopen&quot;</span><span class="p">,</span> <span class="s2">&quot;pricing&quot;</span><span class="p">},</span> <span class="n">exclude_none</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">assert</span> <span class="n">dump</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">==</span> <span class="n">dump</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+</code></pre>
+<p>这里跑的是一个独立构造的字段实验。清单用 <code>default_factory=list</code>，缺省会得到空列表，<code>exclude_none=True</code> 不会排除空列表。只看下游这份 JSON，已经无法推回上游有没有提供这个字段。就算保留字段是否出现，模型显式写了空列表，也不足以证明它把用户的要求读全了。</p>
+<p>再看另一处，<code>TurnIntent.restrict</code> 会做原文检查。</p>
+<pre tabindex="0"><code class="language-python"><span class="c1"># 只保留在本次用户原话里出现过的地点，过滤模型凭空补出的删除项。</span>
+<span class="bp">self</span><span class="o">.</span><span class="n">removed_places</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">removed_places</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">text</span><span class="p">]</span>
+</code></pre>
+<p>假设用户只说了「取消龙门石窟」，模型返回「删除白马寺」，这行能把白马寺过滤掉。如果模型返回空数组，这行代码执行完仍是空数组。</p>
+<p>用集合写，原文中出现的地点是 U，模型报出的删除项是 D。过滤以后只能保证 <strong>D ⊆ U</strong>。它既不能证明 U 里所有应该删除的地点都进了 D，也不能证明原文里提到的每个地点都该删除。</p>
+<p>这次归档能证明 B 最后交给校验器的清单为空。究竟是模型一开始就没填，还是中途某一步过滤掉了，需要拿到过滤前的原始读数才能定位。这个区别很重要，否则很容易直接跑去改提示词。</p>
+<h2 id="part-2">2. 把两次完整运行拆成八次函数调用</h2>
+<p>如果直接拿 A 和 B 的最终表现比较，有个麻烦。两次生成的旧路线不同，候选也不同，连意图里的偏好和途经城市字段都不完全一样。看到一次成功、一次暂停，解释不了哪个变量起了作用。</p>
+<p>我先把问题缩小到一行调用。</p>
+<pre tabindex="0"><code class="language-python"><span class="c1"># True 表示这一关判定路线需要重做。取反后，True 才表示本关放行。</span>
+<span class="n">passed</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">stale_route</span><span class="p">(</span><span class="n">decision</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
+</code></pre>
+<p>我固定 A 留下的第一轮快照作为旧版。两组意图的出发日与旧版都是 2027 年 4 月 10 日，<code>requires_revision</code> 固定为真。候选只带逐日安排，阶段统一设为 <code>final_confirmation</code>，正文和摘要都换成相同的占位文字。</p>
+<p>然后准备四份候选。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>候选是怎么来的</th>
+<th>想测什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>① 原稿</td>
+<td>A 的旧日程，原样交回</td>
+<td>相同内容能否重复交付</td>
+</tr>
+<tr>
+<td>② 换措辞</td>
+<td>只把①第一天下午改成「午后游览龙门石窟。」</td>
+<td>改了字，没取消活动</td>
+</tr>
+<tr>
+<td>③ 具体馆名</td>
+<td>B 实际交付的逐日安排</td>
+<td>有具体场馆和展厅，缺少类别原词</td>
+</tr>
+<tr>
+<td>④ 补原词</td>
+<td>在③第一天下午末尾追加「本时段参观室内博物馆。」</td>
+<td>只增加一条自我描述</td>
+</tr>
+</tbody>
+</table></div>
+<p>把每一行分别和 A、B 两份归档意图组合，再跑当前工作树里的校验器。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>候选</th>
+<th>A 有删除和必去要求</th>
+<th>B 两份清单为空</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>① 原稿</td>
+<td>拦截</td>
+<td>拦截</td>
+</tr>
+<tr>
+<td>② 换措辞</td>
+<td>拦截</td>
+<td><strong>放行</strong></td>
+</tr>
+<tr>
+<td>③ 具体馆名</td>
+<td><strong>拦截</strong></td>
+<td>放行</td>
+</tr>
+<tr>
+<td>④ 补原词</td>
+<td><strong>放行</strong></td>
+<td>放行</td>
+</tr>
+</tbody>
+</table></div>
+<p>这八个结果里，最值得先看的是 <strong>B 为什么能拦下①</strong>。它手上连要取消哪个地点都不知道。</p>
+<h3>第一关，活动文字变了吗？</h3>
+<p><code>stale_route</code> 把每天的上午、下午、晚上按顺序取出来，去掉每段首尾空白，再和旧日程里的活动文本序列比较。标题和总结不参与这个比较。</p>
+<p>本例要求改路线，出发日期也没变。①和旧版相等，函数提前返回，根本没有执行后面的地点检查。②只改了一个时段的措辞，文本序列就不再相等，于是进入下一关。</p>
+<p>为什么还要强调日期？如果用户只说「整体往后推一周」，活动可以不变。当前实现给明确改期留了例外，日期是否正确还要另外核对。</p>
+<h3>第二关，已经列出来的要求违反了哪几条？</h3>
+<p>下面把项目中这一步提取成一个小函数，省略改期、空稿等前置判断。</p>
+<pre tabindex="0"><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">has_route_conflict</span><span class="p">(</span><span class="n">decision</span><span class="p">,</span> <span class="n">intent</span><span class="p">):</span>
+    <span class="c1"># 按时段计算还在的删除项、没找到的必去项、误入的禁用时段。</span>
+    <span class="n">gaps</span> <span class="o">=</span> <span class="n">route_gaps</span><span class="p">(</span><span class="n">decision</span><span class="p">,</span> <span class="n">intent</span><span class="p">)</span>
+
+    <span class="c1"># 三组缺口有一组非空，就要求模型重新改。</span>
+    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">gaps</span><span class="o">.</span><span class="n">removed</span> <span class="ow">or</span> <span class="n">gaps</span><span class="o">.</span><span class="n">missing</span> <span class="ow">or</span> <span class="n">gaps</span><span class="o">.</span><span class="n">excluded</span><span class="p">)</span>
+</code></pre>
+<p>在 B 下测试②，三份清单都是空的。函数遍历了零条地点要求，自然也就找不到违规项。</p>
+<p>可以在 Python 里试一下 <code>all([])</code>，返回值是 <code>True</code>。当前代码写的是「没有找到反例」，逻辑上有同样的性质。数学上这叫<strong>空真</strong>。</p>
+<p>这个性质本身没错。用户只要求改期，地点检查做零次完全合理。问题在于，调用方现在只收到一个布尔值。<strong>检查了两条，全部满足；应该检查两条，实际拿到零条。这两种情况返回的结果相同。</strong></p>
+<p>所以①被拦这件事，最多证明「原样复制」能被识别。拿它给「能识别用户取消的地点」写一条回归测试，即使明天把整段删除校验删掉，这条测试照样是绿的。</p>
+<h2 id="part-3">3. 关掉删除检查，为什么测试还是绿的？</h2>
+<p>上一张表同时换了整份意图。为了把原因钉到具体字段上，我做了第二组实验。这次从同一份 A 出发，其余字段全都不动，只切换两个开关。</p>
+<ul>
+<li><strong>D</strong> 代表删除要求，不能继续去龙门石窟。</li>
+<li><strong>R</strong> 代表新增要求，至少有一个时段安排室内博物馆。</li>
+</ul>
+<p>D 和 R 各有开、关两种状态，组合起来是四列。我又加了一份故意写错的候选⑤，把③第一天下午改成「午后游览龙门石窟，随后参观室内博物馆。」它满足新增要求，同时违反删除要求。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>同一份候选</th>
+<th>都关</th>
+<th>只开 D</th>
+<th>只开 R</th>
+<th>D 和 R 都开</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>① 原稿</td>
+<td>拦</td>
+<td>拦</td>
+<td>拦</td>
+<td>拦</td>
+</tr>
+<tr>
+<td>② 换措辞</td>
+<td>过</td>
+<td>拦</td>
+<td>拦</td>
+<td>拦</td>
+</tr>
+<tr>
+<td>③ 具体馆名</td>
+<td>过</td>
+<td>过</td>
+<td>拦</td>
+<td>拦</td>
+</tr>
+<tr>
+<td>④ 补原词</td>
+<td>过</td>
+<td>过</td>
+<td>过</td>
+<td>过</td>
+</tr>
+<tr>
+<td>⑤ 石窟和室内博物馆都去</td>
+<td>过</td>
+<td><strong>拦</strong></td>
+<td><strong>过</strong></td>
+<td>拦</td>
+</tr>
+</tbody>
+</table></div><section id="lab" aria-label="切换条件，查看离线校验结果">
+<h3>亲手试一次 · 哪条检查起了作用？</h3>
+<p class="note">先关掉 D，再从②切到⑤。以下是本地 20 组实测结果，切换不会调用模型。</p>
+<select aria-label="候选" id="pick">
+<option>① 旧稿原样交回</option><option selected>② 去石窟，换个说法</option>
+<option>③ 具体馆名</option><option>④ 在③后面补类别原词</option><option>⑤ 两项活动都安排</option>
+</select>
+<p id="activity"></p>
+<div class="choices">
+<label><input id="remove" type="checkbox" checked>D　移除龙门石窟</label>
+<label><input id="require" type="checkbox" checked>R　安排室内博物馆</label>
+</div>
+<div class="readout" aria-live="polite">
+<strong id="verdict"></strong><p id="response"></p>
+<details id="detail"><summary>查看发给下一次模型决策的指令</summary><p id="instruction"></p></details>
+</div>
+<p class="note">仅摘录第一天下午的文字。程序检查完整两天，出发日期固定。放行只代表通过本关。</p>
+</section>
+<p>先看②。假如我想测「删除要求是否生效」，让它带着 D 和 R 跑，看到拦截，很容易以为测到了。现在关掉 D，只留 R，结果依然是拦截。因为它还违反了另一条要求。这里的「关掉」指在传参时把对应清单置空，产品代码没有改动。</p>
+<p><strong>两条错误同时存在，一条会掩盖另一条。</strong> 这跟写一个接口测试，同时传错了签名和业务参数，最后只断言 HTTP 400 很像。签名校验一旦先返回，业务校验写没写都不影响结果。</p>
+<p>⑤才把删除逻辑单独测了出来。固定 R 为开，关掉 D 会放行，打开 D 会拦截。③恰好相反，可以用来观察 R 是否影响判定。至于 R 检查的究竟是不是用户需要的东西，还得往下看。</p>
+<p>如果你也在给 Agent 写回归，可以试试这个办法。<strong>对每条关键约束，至少构造一份只违反它的候选。然后拿掉这条约束，确认判定真的会翻转。</strong> 如果结果没翻转，先检查样本有没有同时触发其他规则，以及代码是否走到了你想测的分支。</p>
+<p>下面这段可以直接用 Python 3 运行。为了让实验不依赖仓库，我把六个时段压成两个，保留一段原本就有的博物馆活动。这里的字符串包含判断只适用于表里这五份肯定句样例，下一节会看到边界。</p>
+<pre tabindex="0"><code class="language-python"><span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">product</span>
+
+<span class="c1"># 每个元组保留第一天下午和第二天上午。旧稿本来就有博物馆。</span>
+<span class="n">old</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;游龙门石窟，优先看西山石窟。&quot;</span><span class="p">,</span> <span class="s2">&quot;前往洛阳博物馆。&quot;</span><span class="p">)</span>
+<span class="n">new</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;前往洛阳博物馆，挑一两个展厅。&quot;</span><span class="p">,</span> <span class="s2">&quot;休息。&quot;</span><span class="p">)</span>
+<span class="n">cases</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">old</span><span class="p">,</span>
+    <span class="p">(</span><span class="s2">&quot;午后游览龙门石窟。&quot;</span><span class="p">,</span> <span class="n">old</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+    <span class="n">new</span><span class="p">,</span>
+    <span class="p">(</span><span class="n">new</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="s2">&quot;本时段参观室内博物馆。&quot;</span><span class="p">,</span> <span class="n">new</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+    <span class="p">(</span><span class="s2">&quot;午后游览龙门石窟，随后参观室内博物馆。&quot;</span><span class="p">,</span> <span class="n">new</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+<span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">passes</span><span class="p">(</span><span class="n">slots</span><span class="p">,</span> <span class="n">delete</span><span class="p">,</span> <span class="n">require</span><span class="p">):</span>
+    <span class="c1"># 固定为同日改路线，旧活动原样交回时先拦截。</span>
+    <span class="k">if</span> <span class="n">slots</span> <span class="o">==</span> <span class="n">old</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="c1"># 两条规则独立启用。缺一条，就少一次发现错误的机会。</span>
+    <span class="k">if</span> <span class="n">delete</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="s2">&quot;龙门石窟&quot;</span> <span class="ow">in</span> <span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">slots</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="n">require</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="s2">&quot;室内博物馆&quot;</span> <span class="ow">in</span> <span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">slots</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="kc">True</span>
+
+<span class="c1"># product 的第一个开关是 R，让 D 变化更快，列顺序与上表一致。</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">slots</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cases</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+    <span class="n">row</span> <span class="o">=</span> <span class="p">[</span><span class="n">passes</span><span class="p">(</span><span class="n">slots</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">product</span><span class="p">([</span><span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">],</span> <span class="n">repeat</span><span class="o">=</span><span class="mi">2</span><span class="p">)]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="s2">&quot;过&quot;</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="s2">&quot;拦&quot;</span> <span class="k">for</span> <span class="n">ok</span> <span class="ow">in</span> <span class="n">row</span><span class="p">))</span>
+</code></pre>
+<p>五行输出依次是「拦拦拦拦」「过拦拦拦」「过过拦拦」「过过过过」「过拦过拦」。我也用项目里完整的两天日程跑过这 20 格，结果一致。</p>
+<h2 id="part-4">4. 把匹配词缩短两个字，连否定句都判反了</h2>
+<p>回到③。它明明写了「前往洛阳博物馆」「挑一两个展厅」，为什么打开 R 就被拦？</p>
+<p>在 <code>_fulfilled</code> 中，程序先按用户指定的第几天、哪个时段过滤活动。对普通地点，只要某段活动通过 <code>scheduled(visit.place, text)</code> 就算找到。这个例子没有限定时段，所以两天的六段活动都会参与查找。</p>
+<p><code>scheduled</code> 的具体做法是按标点分句，用 <code>re.escape(place)</code> 查找字面出现的位置，再看匹配位置的前后文，排除「不去」「取消」以及同名车站等情况。</p>
+<p>对「第一天上午去栈桥」这样的指令，检查具体地点有用。但「室内博物馆」被塞进同一个 <code>place</code> 字段以后，程序也把它当成一个需要逐字出现的名字。</p>
+<p>能不能把「室内博物馆」缩短成「博物馆」？我用项目的 <code>scheduled</code> 做了五个单时段测试。每一行都只换查询词，活动文本保持不动。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>构造的活动文本</th>
+<th>查「室内博物馆」</th>
+<th>查「博物馆」</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>午后参观洛阳博物馆。</td>
+<td>否</td>
+<td>是</td>
+</tr>
+<tr>
+<td>午后参观一座露天博物馆，全程在户外。</td>
+<td>否</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td>室内博物馆仅作备选，下午在酒店休息。</td>
+<td><strong>是</strong></td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td>不去室内博物馆。</td>
+<td>否</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td>从室内博物馆站出发。</td>
+<td>否</td>
+<td>否</td>
+</tr>
+</tbody>
+</table></div>
+<p>第二行不难理解，去掉「室内」也去掉了用户在意的条件。第四行我多看了一会儿。</p>
+<p>代码判断否定时，只检查<strong>匹配起点紧挨着的左侧文字</strong>。把正则的匹配位置展开，就能看到同一句话会被切成两种样子。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>查询词</th>
+<th>匹配点左侧</th>
+<th>命中的文字</th>
+<th>左侧是否以「不去」结尾</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>室内博物馆</td>
+<td>不去</td>
+<td>室内博物馆</td>
+<td>是，跳过</td>
+</tr>
+<tr>
+<td>博物馆</td>
+<td>不去室内</td>
+<td>博物馆</td>
+<td>否，计入</td>
+</tr>
+</tbody>
+</table></div>
+<p>我原本只想扩大名称匹配范围，结果连否定词的作用范围也改了。右边的「站」在两种查询下倒是始终紧跟匹配终点，所以第五行都能排除。</p>
+<p>第三行还暴露了另一个问题。一个地点可以出现在候选、备选、取消说明、交通站名或已经确定的活动里。哪怕拿到了完全正确的地点 ID，也得知道用户到底去不去。</p>
+<p>这几个例子让我把原来塞在一个 <code>place</code> 字段里的问题拆开了。</p>
+<ul>
+<li><strong>对象是谁</strong>。洛阳博物馆能否和候选库里的某个场馆对上？</li>
+<li><strong>对象满足什么属性</strong>。安排的这项活动有没有室内参观的依据？</li>
+<li><strong>活动是什么状态</strong>。它已经排进日程，还是只作为备选被提及？</li>
+</ul>
+<p>这三件事各有各的失败方式。把实体匹配从正则换成向量相似度，只能给第一件事提供候选。即使两个名字非常接近，也推不出活动发生在室内，更推不出用户会去。</p>
+<h2 id="part-5">5. 一次纠错，为什么只补了几个字就能通过？</h2>
+<p>到这里，还有个问题。就算③被误拦，Agent 可以自己修正，给它多一次机会不就行了？</p>
+<p>我把实验从单个函数往外扩了一层，跑了项目实际的 <code>AgentLoopRefiner.refine</code>。这个实验只用脚本代替模型返回候选，是否重试、下一次输入里写什么、什么时候停，都由项目代码决定。</p>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI3MjAiIGhlaWdodD0iNjk2IiB2aWV3Qm94PSIwIDAgNzIwIDY5NiI+CiAgPHRpdGxlPuS4gOasoee6oOmUmeWmguS9leaUueWPmOWIpOWumjwvdGl0bGU+CiAgPGRlZnM+CiAgICA8bWFya2VyIGlkPSJyZXF1ZXN0IiBtYXJrZXJVbml0cz0idXNlclNwYWNlT25Vc2UiIG1hcmtlcldpZHRoPSIxMCIgbWFya2VySGVpZ2h0PSIxMCIgcmVmWD0iOSIgcmVmWT0iNSIgb3JpZW50PSJhdXRvIj4KICAgICAgPHBvbHlnb24gcG9pbnRzPSIwLDAgOSw1IDAsMTAiIGZpbGw9IiM1MjYzYTUiLz4KICAgIDwvbWFya2VyPgogICAgPG1hcmtlciBpZD0icmVwbHkiIG1hcmtlclVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgbWFya2VyV2lkdGg9IjExIiBtYXJrZXJIZWlnaHQ9IjEyIiByZWZYPSI5IiByZWZZPSI2IiBvcmllbnQ9ImF1dG8iPgogICAgICA8cG9seWxpbmUgcG9pbnRzPSIxLDEgOSw2IDEsMTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzUyNjNhNSIgc3Ryb2tlLXdpZHRoPSIxLjYiLz4KICAgIDwvbWFya2VyPgogIDwvZGVmcz4KICA8cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNzIwIiBoZWlnaHQ9IjY5NiIgZmlsbD0iI2ZmZmZmZiIvPgogIDx0ZXh0IHg9IjM2MCIgeT0iNTUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iMzIiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxZjIzMjkiPuS4gOasoee6oOmUmeWmguS9leaUueWPmOWIpOWumjwvdGV4dD4KCiAgPGcgc3Ryb2tlPSIjYmJiZmM0IiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlLWRhc2hhcnJheT0iNCA1Ij4KICAgIDxsaW5lIHgxPSI4NCIgeTE9IjEyNiIgeDI9Ijg0IiB5Mj0iNjAwIi8+CiAgICA8bGluZSB4MT0iMzM2IiB5MT0iMTI2IiB4Mj0iMzM2IiB5Mj0iNjAwIi8+CiAgICA8bGluZSB4MT0iNDg2IiB5MT0iMTI2IiB4Mj0iNDg2IiB5Mj0iNjAwIi8+CiAgICA8bGluZSB4MT0iNjM2IiB5MT0iMTI2IiB4Mj0iNjM2IiB5Mj0iNjAwIi8+CiAgPC9nPgogIDxyZWN0IHg9IjI0IiB5PSI4MCIgd2lkdGg9IjEyMCIgaGVpZ2h0PSI0NiIgZmlsbD0iI2VhZTJmZSIgc3Ryb2tlPSIjZGVlMGUzIi8+CiAgPHJlY3QgeD0iMjc2IiB5PSI4MCIgd2lkdGg9IjEyMCIgaGVpZ2h0PSI0NiIgZmlsbD0iI2YwZjRmYyIgc3Ryb2tlPSIjZGVlMGUzIi8+CiAgPHJlY3QgeD0iNDI2IiB5PSI4MCIgd2lkdGg9IjEyMCIgaGVpZ2h0PSI0NiIgZmlsbD0iI2Y1ZjVmNSIgc3Ryb2tlPSIjZGVlMGUzIi8+CiAgPHJlY3QgeD0iNTc2IiB5PSI4MCIgd2lkdGg9IjEyMCIgaGVpZ2h0PSI0NiIgZmlsbD0iI2Y1ZjVmNSIgc3Ryb2tlPSIjZGVlMGUzIi8+CiAgPGcgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSIyMCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzFmMjMyOSI+CiAgICA8dGV4dCB4PSI4NCIgeT0iMTEwIj7lpI3moLjlvqrnjq88L3RleHQ+CiAgICA8dGV4dCB4PSIzMzYiIHk9IjExMCI+6KeE5YiS5qih5Z6LPC90ZXh0PgogICAgPHRleHQgeD0iNDg2IiB5PSIxMTAiPui3r+e6v+agoemqjDwvdGV4dD4KICAgIDx0ZXh0IHg9IjYzNiIgeT0iMTEwIj7kuqTku5jmoKHpqow8L3RleHQ+CiAgPC9nPgoKICA8ZyBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiM2NDZhNzMiIHN0cm9rZS13aWR0aD0iMSI+CiAgICA8cmVjdCB4PSIzMzEiIHk9IjE0OCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjMyIi8+CiAgICA8cmVjdCB4PSI3OSIgeT0iMTgwIiB3aWR0aD0iMTAiIGhlaWdodD0iMzk3Ii8+CiAgICA8cmVjdCB4PSI0ODEiIHk9IjIzNSIgd2lkdGg9IjEwIiBoZWlnaHQ9IjU1Ii8+CiAgICA8cmVjdCB4PSIzMzEiIHk9IjM0NSIgd2lkdGg9IjEwIiBoZWlnaHQ9IjU1Ii8+CiAgICA8cmVjdCB4PSI0ODEiIHk9IjQ1NSIgd2lkdGg9IjEwIiBoZWlnaHQ9IjU1Ii8+CiAgICA8cmVjdCB4PSI2MzEiIHk9IjU2NSIgd2lkdGg9IjEwIiBoZWlnaHQ9IjI2Ii8+CiAgPC9nPgoKICA8ZyBzdHJva2U9IiM1MjYzYTUiIHN0cm9rZS13aWR0aD0iMS41Ij4KICAgIDxsaW5lIHgxPSIzMzEiIHkxPSIxODAiIHgyPSI4OSIgeTI9IjE4MCIgbWFya2VyLWVuZD0idXJsKCNyZXF1ZXN0KSIvPgogICAgPGxpbmUgeDE9Ijg5IiB5MT0iMjM1IiB4Mj0iNDgxIiB5Mj0iMjM1IiBtYXJrZXItZW5kPSJ1cmwoI3JlcXVlc3QpIi8+CiAgICA8bGluZSB4MT0iNDgxIiB5MT0iMjkwIiB4Mj0iODkiIHkyPSIyOTAiIHN0cm9rZS1kYXNoYXJyYXk9IjcgNSIgbWFya2VyLWVuZD0idXJsKCNyZXBseSkiLz4KICAgIDxsaW5lIHgxPSI4OSIgeTE9IjM0NSIgeDI9IjMzMSIgeTI9IjM0NSIgbWFya2VyLWVuZD0idXJsKCNyZXF1ZXN0KSIvPgogICAgPGxpbmUgeDE9IjMzMSIgeTE9IjQwMCIgeDI9Ijg5IiB5Mj0iNDAwIiBtYXJrZXItZW5kPSJ1cmwoI3JlcXVlc3QpIi8+CiAgICA8bGluZSB4MT0iODkiIHkxPSI0NTUiIHgyPSI0ODEiIHkyPSI0NTUiIG1hcmtlci1lbmQ9InVybCgjcmVxdWVzdCkiLz4KICAgIDxsaW5lIHgxPSI0ODEiIHkxPSI1MTAiIHgyPSI4OSIgeTI9IjUxMCIgc3Ryb2tlLWRhc2hhcnJheT0iNyA1IiBtYXJrZXItZW5kPSJ1cmwoI3JlcGx5KSIvPgogICAgPGxpbmUgeDE9Ijg5IiB5MT0iNTY1IiB4Mj0iNjMxIiB5Mj0iNTY1IiBtYXJrZXItZW5kPSJ1cmwoI3JlcXVlc3QpIi8+CiAgPC9nPgogIDxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iMTkiIGZpbGw9IiMxZjIzMjkiPgogICAgPHRleHQgeD0iMjEwIiB5PSIxNjkiPuKRoiDlj6rmnInlhbfkvZPppoblkI08L3RleHQ+CiAgICA8dGV4dCB4PSI0MDgiIHk9IjIyNCI+5qOA5p+l5rS75YqoPC90ZXh0PgogICAgPHRleHQgeD0iMjEwIiB5PSIyNzkiPue8uuWwkeexu+WIq+WOn+ivjTwvdGV4dD4KICAgIDx0ZXh0IHg9IjIxMCIgeT0iMzM0Ij7kv67mraPmjIfku6TvvJrkv53nlZnljp/np7Dlkbw8L3RleHQ+CiAgICA8dGV4dCB4PSIyMTAiIHk9IjM4OSI+4pGjIOWPquihpeexu+WIq+WOn+ivjTwvdGV4dD4KICAgIDx0ZXh0IHg9IjQwOCIgeT0iNDQ0Ij7lho3mrKHmo4Dmn6U8L3RleHQ+CiAgICA8dGV4dCB4PSIyMTAiIHk9IjQ5OSI+6YCa6L+HPC90ZXh0PgogICAgPHRleHQgeD0iNTYxIiB5PSI1NTQiPue7p+e7reaguOWvueWkqeaVsDwvdGV4dD4KICA8L2c+CgogIDxyZWN0IHg9IjE0NCIgeT0iNjE5IiB3aWR0aD0iNDMyIiBoZWlnaHQ9IjQ0IiByeD0iNCIgZmlsbD0iI2ZlZjFjZSIvPgogIDx0ZXh0IHg9IjM2MCIgeT0iNjQ4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjE5IiBmaWxsPSIjMWYyMzI5Ij7kuKTmrKHmo4Dmn6XkuYvpl7TvvIzmsqHmnInmlrDlop7lnLrppobor4Hmja48L3RleHQ+CiAgPHRleHQgeD0iNzA4IiB5PSI2ODQiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtc2l6ZT0iMTAiIGZpbGw9IiM4Zjk1OWUiPueUsSBNaW5kIEFJIOeUn+aIkDwvdGV4dD4KPC9zdmc+" alt="脚本化时序实验中，复核循环要求保留原称呼，下一份候选只补了类别文字便通过路线检查" /></p>
+<p>图中③④是候选编号。最后一根箭头画的是实际业务调用方的后续步骤。实验跑到复核循环返回为止，没有创建一笔新交付。</p>
+<p>图里「缺少类别原词」概括了两次函数调用。第一次，<code>review_issues</code> 调用 <code>stale_route</code>，拿到一个布尔值，将它记成通用问题 <code>STALE_ROUTE</code>。第二次，<code>refine_payload</code> 看到对应的指令，才重新算出具体的缺口。</p>
+<pre tabindex="0"><code class="language-python"><span class="c1"># 摘自 refine_payload。issues 在这一步已经是供模型阅读的指令字符串列表。</span>
+<span class="n">corrections</span> <span class="o">=</span> <span class="n">issues</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="k">if</span> <span class="n">review</span><span class="o">.</span><span class="n">STALE_ROUTE</span><span class="o">.</span><span class="n">instruction</span> <span class="ow">in</span> <span class="n">issues</span><span class="p">:</span>
+    <span class="c1"># 第一次校验没有把具体缺口传过来，组装反馈时需要重新计算。</span>
+    <span class="n">corrections</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">route_gaps</span><span class="p">(</span><span class="n">decision</span><span class="p">,</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;turn_intent&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">instructions</span><span class="p">())</span>
+</code></pre>
+<p>这段实现还把一条给模型看的文案当成了分支条件。统一使用同一个常量时可以工作。一旦中途翻译、拼接或改写这条指令，具体反馈就可能丢失。后面我的原型会让校验器直接返回结构化报告，把生成文案留到最后。</p>
+<p>③得到的指令末尾是这句。</p>
+<blockquote>
+<p>在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排</p>
+</blockquote>
+<p>注意「保留原称呼」这五个字。校验器用原词出现与否决定放行，纠错指令又明确要求把原词写回去。接下来我给循环准备了三组固定返回值。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>输入的意图和候选顺序</th>
+<th style="text-align:right">实际检查的候选数</th>
+<th>循环怎么结束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B，给②</td>
+<td style="text-align:right">1</td>
+<td>直接通过，没有机会纠正仍去石窟的问题</td>
+</tr>
+<tr>
+<td>A，连续给③、③、③</td>
+<td style="text-align:right">3</td>
+<td>两次修正指令相同，最后抛出 <code>PlanningPaused</code></td>
+</tr>
+<tr>
+<td>A，先给③，再给④</td>
+<td style="text-align:right">2</td>
+<td>补完原词，通过</td>
+</tr>
+</tbody>
+</table></div>
+<p>第三行尤其值得注意。第二次输出对第一轮的反馈做出了非常精确的响应，但系统关于「是否室内」的外部证据，一条也没增加。</p>
+<p>如果我只记录「重试后通过率」，第三行会被算作一次纠错成功。可这个指标只能证明后一次候选满足了当前校验器。拿同一个校验器既指导修改，又给这次修改打分，很容易把<strong>学会满足检查</strong>和<strong>真正解决用户的问题</strong>混在一起。</p>
+<p>反过来，第一行连重试都进不去。把上限从 3 次调到 10 次，对它没有任何影响。要让它重新检查，必须让系统有办法发现「取消龙门石窟」没有进入删除清单。</p>
+<p>这里有两个实验边界。第一，脚本是我故意写成先给③再给④的，它证明有这条通过路径，不能说明真实模型有多大概率这么做。第二，原始运行 A 没保存每次被拒的完整候选。我无法断言 A 当时就是因为少写「室内」两个字才暂停。</p>
+<h2 id="part-6">6. 我把校验器的返回值从一个布尔值改成了一份报告</h2>
+<p>我在业务代码之外写了一个离线原型，先给自己设了两条验收标准。</p>
+<ul>
+<li>同一项活动，<strong>只改措辞，不增加证据</strong>，③和④的核实状态必须一样。</li>
+<li>同一段措辞，<strong>只增加与本次活动匹配的证据</strong>，应该能让「未知」变成「满足」。不能逼模型再写一遍。</li>
+</ul>
+<p>第一条约束模型如何影响校验器，第二条规定系统从哪里获得新信息。如果只有第一条，写个永远返回「未知」的函数也能过测试。</p>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI3MjAiIGhlaWdodD0iNjUyIiB2aWV3Qm94PSIwIDAgNzIwIDY1MiI+CiAgPHRpdGxlPumqjOivgeWZqOWOn+Wei++8muaKiue6puadn+OAgea0u+WKqOWSjOivgeaNruWIhuW8gDwvdGl0bGU+CiAgPGRlZnM+CiAgICA8bWFya2VyIGlkPSJhcnJvdyIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNyIgbWFya2VySGVpZ2h0PSI3IiBvcmllbnQ9ImF1dG8iPgogICAgICA8cG9seWdvbiBwb2ludHM9IjEsMSA5LDUgMSw5IiBmaWxsPSIjNjQ2YTczIi8+CiAgICA8L21hcmtlcj4KICA8L2RlZnM+CiAgPHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjcyMCIgaGVpZ2h0PSI2NTIiIGZpbGw9IiNmZmZmZmYiLz4KICA8dGV4dCB4PSIzNjAiIHk9IjY1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjI5IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMWYyMzI5Ij7pqozor4Hlmajljp/lnovvvJrmiornuqbmnZ/jgIHmtLvliqjlkozor4Hmja7liIblvIA8L3RleHQ+CgogIDxnIGZpbGw9IiNmMGY0ZmMiIHN0cm9rZT0iI2JiYmZjNCIgc3Ryb2tlLXdpZHRoPSIxIj4KICAgIDxyZWN0IHg9IjI0IiB5PSIxMTEiIHdpZHRoPSIyMTIiIGhlaWdodD0iOTQiLz4KICAgIDxyZWN0IHg9IjI1NCIgeT0iMTExIiB3aWR0aD0iMjEyIiBoZWlnaHQ9Ijk0Ii8+CiAgICA8cmVjdCB4PSI0ODQiIHk9IjExMSIgd2lkdGg9IjIxMiIgaGVpZ2h0PSI5NCIvPgogIDwvZz4KICA8ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWYyMzI5Ij4KICAgIDxnIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI2MDAiPgogICAgICA8dGV4dCB4PSIxMzAiIHk9IjE1MSI+54us56uL5qCH5rOo55qE6KaB5rGCPC90ZXh0PgogICAgICA8dGV4dCB4PSIzNjAiIHk9IjE1MSI+5YCZ6YCJ5rS75YqoPC90ZXh0PgogICAgICA8dGV4dCB4PSI1OTAiIHk9IjE1MSI+54us56uL6K+B5o2uPC90ZXh0PgogICAgPC9nPgogICAgPGcgZm9udC1zaXplPSIxNyI+CiAgICAgIDx0ZXh0IHg9IjEzMCIgeT0iMTgxIj7liKDpmaTpobnjgIHlv4XljrvmnaHku7Y8L3RleHQ+CiAgICAgIDx0ZXh0IHg9IjM2MCIgeT0iMTgxIj7mtLvliqggSUTjgIHlnLDngrnjgIHnirbmgIE8L3RleHQ+CiAgICAgIDx0ZXh0IHg9IjU5MCIgeT0iMTgxIj7mtLvliqggSUTjgIHlsZ7mgKfjgIHmnaXmupA8L3RleHQ+CiAgICA8L2c+CiAgPC9nPgoKICA8ZyBzdHJva2U9IiM2NDZhNzMiIHN0cm9rZS13aWR0aD0iMS41Ij4KICAgIDxsaW5lIHgxPSIxMzAiIHkxPSIyMDYiIHgyPSIxMzAiIHkyPSIyNTAiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+CiAgICA8bGluZSB4MT0iMzYwIiB5MT0iMjA2IiB4Mj0iMzYwIiB5Mj0iMjUwIiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPgogICAgPGxpbmUgeDE9IjU5MCIgeTE9IjIwNiIgeDI9IjU5MCIgeTI9IjI1MCIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz4KICA8L2c+CiAgPHJlY3QgeD0iMjQiIHk9IjI1MSIgd2lkdGg9IjY3MiIgaGVpZ2h0PSI3OCIgZmlsbD0iI2VhZTJmZSIgc3Ryb2tlPSIjODU2OWNiIiBzdHJva2Utd2lkdGg9IjEiLz4KICA8dGV4dCB4PSIzNjAiIHk9IjI5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSIyNCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzFmMjMyOSI+5oyJ5rS75YqoIElEIOWFs+iBlO+8jOmAkOadoeaguOWvueadoeS7tjwvdGV4dD4KCiAgPGcgc3Ryb2tlPSIjNjQ2YTczIiBzdHJva2Utd2lkdGg9IjEuNSI+CiAgICA8bGluZSB4MT0iMTMwIiB5MT0iMzMwIiB4Mj0iMTMwIiB5Mj0iMzc0IiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPgogICAgPGxpbmUgeDE9IjM2MCIgeTE9IjMzMCIgeDI9IjM2MCIgeTI9IjM3NCIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz4KICAgIDxsaW5lIHgxPSI1OTAiIHkxPSIzMzAiIHgyPSI1OTAiIHkyPSIzNzQiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+CiAgPC9nPgogIDxyZWN0IHg9IjI0IiB5PSIzNzUiIHdpZHRoPSIyMTIiIGhlaWdodD0iNjQiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iI2QyNWQ1YSIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICA8cmVjdCB4PSIyNTQiIHk9IjM3NSIgd2lkdGg9IjIxMiIgaGVpZ2h0PSI2NCIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjZDRiNDViIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDxyZWN0IHg9IjQ4NCIgeT0iMzc1IiB3aWR0aD0iMjEyIiBoZWlnaHQ9IjY0IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiM1MDk4NjMiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPGcgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSIyNCIgZm9udC13ZWlnaHQ9IjYwMCI+CiAgICA8dGV4dCB4PSIxMzAiIHk9IjQxNiIgZmlsbD0iI2QyNWQ1YSI+6L+d5Y+NPC90ZXh0PgogICAgPHRleHQgeD0iMzYwIiB5PSI0MTYiIGZpbGw9IiMxZjIzMjkiPuacquefpTwvdGV4dD4KICAgIDx0ZXh0IHg9IjU5MCIgeT0iNDE2IiBmaWxsPSIjNTA5ODYzIj7mu6HotrM8L3RleHQ+CiAgPC9nPgoKICA8ZyBzdHJva2U9IiM2NDZhNzMiIHN0cm9rZS13aWR0aD0iMS41Ij4KICAgIDxsaW5lIHgxPSIxMzAiIHkxPSI0NDAiIHgyPSIxMzAiIHkyPSI0ODIiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+CiAgICA8bGluZSB4MT0iMzYwIiB5MT0iNDQwIiB4Mj0iMzYwIiB5Mj0iNDgyIiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPgogICAgPGxpbmUgeDE9IjU5MCIgeTE9IjQ0MCIgeDI9IjU5MCIgeTI9IjQ4MiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz4KICA8L2c+CiAgPGcgZmlsbD0iI2Y1ZjVmNSIgc3Ryb2tlPSIjYmJiZmM0IiBzdHJva2Utd2lkdGg9IjEiPgogICAgPHJlY3QgeD0iMjQiIHk9IjQ4MyIgd2lkdGg9IjIxMiIgaGVpZ2h0PSI2NiIvPgogICAgPHJlY3QgeD0iMjU0IiB5PSI0ODMiIHdpZHRoPSIyMTIiIGhlaWdodD0iNjYiLz4KICAgIDxyZWN0IHg9IjQ4NCIgeT0iNDgzIiB3aWR0aD0iMjEyIiBoZWlnaHQ9IjY2Ii8+CiAgPC9nPgogIDxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiMxZjIzMjkiPgogICAgPHRleHQgeD0iMTMwIiB5PSI1MjMiPui/lOWbnuWGsueqgea0u+WKqDwvdGV4dD4KICAgIDx0ZXh0IHg9IjM2MCIgeT0iNTIzIj7ooaXor4Hmja7miJbmoIflvoXmoLjlrp48L3RleHQ+CiAgICA8dGV4dCB4PSI1OTAiIHk9IjUyMyI+5L+d55WZ6K+B5o2u5byV55SoPC90ZXh0PgogIDwvZz4KICA8dGV4dCB4PSIzNjAiIHk9IjYwNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSIxNyIgZmlsbD0iIzFmMjMyOSI+5Y6f5Z6L5L2/55So5Lq65bel5qCH5rOo77yM5bCa5pyq5o6l5YWl57q/5LiKPC90ZXh0PgogIDx0ZXh0IHg9IjcwOCIgeT0iNjQwIiB0ZXh0LWFuY2hvcj0iZW5kIiBmb250LXNpemU9IjEwIiBmaWxsPSIjOGY5NTllIj7nlLEgTWluZCBBSSDnlJ/miJA8L3RleHQ+Cjwvc3ZnPg==" alt="验证器原型将人工标注的要求、候选活动、独立证据分开，按活动关联后返回违反、未知或满足" /></p>
+<h3>6.1 先把读题错误和答题错误隔离</h3>
+<p>图左边的要求由我对照用户原话单独标注。原型只研究「移除龙门石窟」和「安排室内博物馆」两条，人数、日期、预算、渠道权限仍需各自检查。候选活动也由我从原日程手工标出。这样做有一个直接的好处，哪怕 B 的两份清单都为空，我也有一份独立标准可以判断②。</p>
+<p>代价同样明确。这个实验跳过了自然语言到结构化活动的映射，<strong>还没有解决线上怎么自动发现漏提</strong>。如果把同一份空清单同时喂给规划器和评审模型，后者即使更贵，也没有得到缺失的信息。</p>
+<p>我会给这两层分别写测试。意图模块只看原始消息和上一版，输出与人工要求比对。校验器直接吃人工要求与候选，逐条核对预期。连起来跑时，再检查一次端到端结果。这样能区分「读漏了，碰巧做对」和「要求提取完整，校验写错」。</p>
+<h3>6.2 建立关联键，让证据只能证明它对应的活动</h3>
+<p>项目里现有的 <code>place</code> 同时装着「龙门石窟」这样的具体地点和「室内博物馆」这样的属性组合。原型把后者拆成了两个谓词。下面摘出决定行为的输入字段。</p>
+<pre tabindex="0"><code class="language-python"><span class="c1"># 省略导入与构造校验。规则来自人工标注，候选与证据分别提供。</span>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Requirement</span><span class="p">:</span>
+    <span class="n">forbidden</span><span class="p">:</span> <span class="nb">str</span>                <span class="c1"># 不能出现的标准地点 ID</span>
+    <span class="n">attributes</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>   <span class="c1"># 必须在同一项活动上成立的属性</span>
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Activity</span><span class="p">:</span>
+    <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span>                       <span class="c1"># 同一候选版本内唯一</span>
+    <span class="n">place</span><span class="p">:</span> <span class="nb">str</span>                    <span class="c1"># 用于检查具体地点</span>
+    <span class="n">status</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;scheduled&quot;</span><span class="p">,</span> <span class="s2">&quot;optional&quot;</span><span class="p">]</span>
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Fact</span><span class="p">:</span>
+    <span class="n">version</span><span class="p">:</span> <span class="nb">str</span>                  <span class="c1"># 隔离旧版本中同名的活动</span>
+    <span class="n">activity_id</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">attribute</span><span class="p">:</span> <span class="nb">str</span>                <span class="c1"># 例如 museum、indoor</span>
+    <span class="n">value</span><span class="p">:</span> <span class="nb">bool</span>                   <span class="c1"># 支持或否定这个属性</span>
+    <span class="n">source</span><span class="p">:</span> <span class="nb">str</span>                   <span class="c1"># 可以回查的证据引用</span>
+</code></pre>
+<p>在原型里，候选的第一天下午可以叫 <code>d1</code>。如果把这天下午从石窟换到展馆，下一版仍然有一个 <code>d1</code>。只拿活动 ID 做关联，就可能把上一个地点的属性带给新地点。因此我先按版本过滤，再用 <code>(activity_id, attribute)</code> 建索引。版本内有重复 ID，直接拒绝这份输入，不猜它们是哪一项。</p>
+<p>还要约定<strong>谁有权写证据</strong>。实验中只有测试程序可以注入事实，模型新写的那句「本时段参观室内博物馆」进不了证据表。真正接入时，版本和活动 ID 应由服务端管理，证据要由可信数据源适配器绑定。光让模型填一个非空的 <code>source</code> 字符串，照样可以编造来源。</p>
+<h3>6.3 不能把「没查到」塞进 False</h3>
+<p>我给每项属性保留三个值。独立证据明确反对为 <strong>FAIL</strong>，没有证据或正反来源冲突为 <strong>UNKNOWN</strong>，有支持且无反证为 <strong>PASS</strong>。有冲突归为未知是这次实验的策略，实际业务还可以按来源优先级和有效期处理。</p>
+<p>三者按 <code>FAIL &lt; UNKNOWN &lt; PASS</code> 排列，就能用两个操作写出判定规则。</p>
+<ul>
+<li><strong>同一活动内取最小值</strong>。博物馆且在室内，两项都满足才通过。确定是露天的，即使另一项未知也不能满足。</li>
+<li><strong>不同活动之间取最大值</strong>。用户只要求去一家。有一家明确满足就够了。如果没有满足项，但还有一家缺证据，结论仍是未知。</li>
+</ul>
+<p>换个写法，设 <code>P(x)</code> 表示 x 是博物馆，<code>Q(x)</code> 表示 x 在室内。用户要的是 <strong>∃x (P(x) ∧ Q(x))</strong>。下面这个实现却偷偷换成了 <strong>(∃x P(x)) ∧ (∃y Q(y))</strong>。</p>
+<pre tabindex="0"><code class="language-python"><span class="c1"># 0、1、2 的顺序只用来比较，不是置信分数。</span>
+<span class="n">FAIL</span><span class="p">,</span> <span class="n">UNKNOWN</span><span class="p">,</span> <span class="n">PASS</span> <span class="o">=</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+
+<span class="c1"># 每一行对应同一项已安排活动的两个属性。证据是为实验构造的。</span>
+<span class="n">activities</span> <span class="o">=</span> <span class="p">[(</span><span class="n">PASS</span><span class="p">,</span> <span class="n">FAIL</span><span class="p">),</span>   <span class="c1"># 露天博物馆</span>
+              <span class="p">(</span><span class="n">FAIL</span><span class="p">,</span> <span class="n">PASS</span><span class="p">)]</span>   <span class="c1"># 室内咖啡馆</span>
+
+<span class="c1"># 错误实现：各列先挑最好的结果，允许两家各满足一半。</span>
+<span class="n">split</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">activities</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">q</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">activities</span><span class="p">))</span>
+
+<span class="c1"># 原型实现：每一行先检查属性是否同时成立，再找一项满足的活动。</span>
+<span class="n">bound</span> <span class="o">=</span> <span class="nb">max</span><span class="p">((</span><span class="nb">min</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">activities</span><span class="p">),</span> <span class="n">default</span><span class="o">=</span><span class="n">FAIL</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">split</span> <span class="o">==</span> <span class="n">PASS</span> <span class="ow">and</span> <span class="n">bound</span> <span class="o">==</span> <span class="n">FAIL</span>
+</code></pre>
+<p>这里有个隐藏前提。只有当候选里的活动已完整列举，才能把「没有已安排的活动」判成违反。如果只是文本解析器没解析出来，首先要处理输入不完整的问题。这正是原型采用人工映射的原因。</p>
+<p>删除要求单独检查。发现仍在安排的禁去地点，即使找到了完美的室内博物馆，整个替换仍然失败。代码把两条结论取最小值，保留各自的证据。对于③，只有「该活动属于博物馆」这一条合成证据时，报告如下。</p>
+<pre tabindex="0"><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;deletion&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;PASS&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;addition&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;UNKNOWN&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;conflicts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">  </span><span class="nt">&quot;witnesses&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">  </span><span class="nt">&quot;unresolved&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[[</span><span class="s2">&quot;d1&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;indoor&quot;</span><span class="p">]],</span>
+<span class="w">  </span><span class="nt">&quot;sources&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;fixture:category&quot;</span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre>
+<p>现在调用方拿到了一个能执行的下一步。它知道具体缺少 <code>d1</code> 的室内属性。用户允许查询时，可以定向补查，要求离线时，就保留建议并标出未核实。如果报告里是 <code>conflicts</code> 指向第一天下午仍安排的石窟，才值得把那段活动交给规划模型重写。</p>
+<h2 id="part-7">7. 怎么证明新校验器没把同一个错误换种写法？</h2>
+<h3>把五份候选再跑一遍</h3>
+<p>先固定一份人工标准，按活动对应关系把①到⑤映射到原型。不给任何独立的场馆属性证据，观察它们跟原来有什么区别。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>候选</th>
+<th>原路线检查 A</th>
+<th>原路线检查 B</th>
+<th>原型合并结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>① 原稿</td>
+<td>拦</td>
+<td>拦</td>
+<td>违反，石窟仍在</td>
+</tr>
+<tr>
+<td>② 换措辞</td>
+<td>拦</td>
+<td>过</td>
+<td>违反，石窟仍在</td>
+</tr>
+<tr>
+<td>③ 具体馆名</td>
+<td>拦</td>
+<td>过</td>
+<td>未知，缺属性证据</td>
+</tr>
+<tr>
+<td>④ 补原词</td>
+<td>过</td>
+<td>过</td>
+<td>未知，证据没有增加</td>
+</tr>
+<tr>
+<td>⑤ 两项都去</td>
+<td>拦</td>
+<td>过</td>
+<td>违反，石窟仍在</td>
+</tr>
+</tbody>
+</table></div>
+<p>这张表比较的是各自的判断依据，不能直接拿来计算新旧系统准确率。原型有一份独立的人工标准，旧代码只有抽取出来的要求。更重要的是，旧检查问「文案有没有落实修改」，原型还追问「产品有没有依据说条件已核实」。</p>
+<p>再固定③的文字，只换证据。给同版本、同一项活动补上类别和室内两条合成事实，原型返回满足，并指向 <code>d1</code>。把这两条事实挪到旧版本，结果退回未知。再给同一版本补一条相反证据，结果也是未知。把这项活动改成备选，即使两条属性都有证据，也不再算已经安排。</p>
+<p>这类测试叫<strong>蜕变测试</strong>。我很难规定一整份开放式答案唯一正确的样子，但可以规定，改写措辞、替换证据、切换版本后，哪些判定应该保持不变，哪些必须翻转。</p>
+<h3>用 81 个输入检查量词的顺序</h3>
+<p>只有一组「博物馆加咖啡馆」还不够。我把问题限制在两项已安排活动，排除禁去地点的干扰。每项活动有两个属性，每个属性三种状态，一共 <strong>3⁴ = 81</strong> 种输入。</p>
+<p>要是用另一份 <code>max(min(...))</code> 当期望值，只会证明两处代码抄得一样。于是我写了一个更慢、更直白的参考实现，<strong>把每个未知分别替换成真和假，枚举所有补全方式</strong>。每次只问一个普通布尔问题，有没有一项活动同时满足两个属性？</p>
+<pre tabindex="0"><code class="language-python"><span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">product</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">reference</span><span class="p">(</span><span class="n">cells</span><span class="p">):</span>
+    <span class="c1"># None 表示未知。允许各个未知属性独立变化，最多补全成 16 种情形。</span>
+    <span class="n">choices</span> <span class="o">=</span> <span class="p">[(</span><span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="n">v</span><span class="p">,)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">cells</span><span class="p">]</span>
+    <span class="n">answers</span> <span class="o">=</span> <span class="p">{(</span><span class="n">p</span> <span class="ow">and</span> <span class="n">q</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="n">r</span> <span class="ow">and</span> <span class="n">s</span><span class="p">)</span>
+               <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">product</span><span class="p">(</span><span class="o">*</span><span class="n">choices</span><span class="p">)}</span>
+    <span class="c1"># 全部补全都成立才算满足，全部不成立才算违反，其余保留未知。</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">answers</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">answers</span><span class="p">))</span>
+
+<span class="c1"># 第一家确定是博物馆但室内属性未知，第二家确定不是博物馆。</span>
+<span class="k">assert</span> <span class="n">reference</span><span class="p">((</span><span class="kc">True</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span> <span class="ow">is</span> <span class="kc">None</span>
+</code></pre>
+<section id="joinlab" aria-label="三值逻辑实验">
+<h3>用两项活动试试证据拼接</h3>
+<p>默认是一家露天博物馆和一家室内咖啡馆。试着把第一项活动的室内属性从「否」改成「未知」，再改成「是」。</p>
+<div class="facts">
+<span></span><b>是博物馆？</b><b>在室内？</b>
+<b>活动 A</b><select aria-label="A 是博物馆"></select><select aria-label="A 在室内"></select>
+<b>活动 B</b><select aria-label="B 是博物馆"></select><select aria-label="B 在室内"></select>
+</div>
+<div class="outcomes" aria-live="polite"><div>跨活动拼接<strong id="cross"></strong></div><div>绑定同一活动<strong id="bound"></strong></div></div>
+<p id="explain"></p>
+<button type="button" id="nextcase">下一组有分歧的输入</button>
+<button type="button" id="resetcase">恢复示例</button>
+<small>从 81 组离线实测读取。绑定同一活动的结果已逐项核对独立判据。</small>
+<details><summary>查看完整 Python 原型与测试</summary><p>下方代码复制到独立文件即可用 Python 3.10+ 运行，仅使用标准库。</p><pre tabindex="0"><code><span class="sd">&quot;&quot;&quot;第二篇文章的离线验证器原型。Python 3.10+，无第三方依赖。</span>
+
+<span class="sd">运行 python3 docs/掘金连载/02-证据验证器.py。只覆盖人工标注的活动，不解析用户文本。</span>
+<span class="sd">五组候选用手工映射的活动重放。补入的属性和来源都是合成数据，不是场馆资料。</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span><span class="p">,</span> <span class="n">defaultdict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntEnum</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">product</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">IntEnum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;数值只用于定序。合取取最小，析取取最大，不能把 UNKNOWN 当普通布尔值。&quot;&quot;&quot;</span>
+    <span class="n">FAIL</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">UNKNOWN</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">PASS</span> <span class="o">=</span> <span class="mi">2</span>
+
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Requirement</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;这道题的人工答案标准。禁止项按标准地点 ID，新增项要求同一活动满足所有属性。&quot;&quot;&quot;</span>
+    <span class="n">forbidden</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">attributes</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Activity</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;ID 由调用方分配，在一个候选版本内唯一。备选不视为已安排。&quot;&quot;&quot;</span>
+    <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">place</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">status</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;scheduled&quot;</span><span class="p">,</span> <span class="s2">&quot;optional&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;scheduled&quot;</span>
+
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Fact</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;关联键带上版本，避免旧活动编号被复用。source 是独立证据引用，不接受模型自证。&quot;&quot;&quot;</span>
+    <span class="n">version</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">activity_id</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">attribute</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">value</span><span class="p">:</span> <span class="nb">bool</span>
+    <span class="n">source</span><span class="p">:</span> <span class="nb">str</span>
+
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Report</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;将删除项和必去项分别保留，便于调用方区分改活动、补证据与结束复核。&quot;&quot;&quot;</span>
+    <span class="n">deletion</span><span class="p">:</span> <span class="n">State</span>
+    <span class="n">addition</span><span class="p">:</span> <span class="n">State</span>
+    <span class="n">conflicts</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+    <span class="n">witnesses</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+    <span class="n">unresolved</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span>
+    <span class="n">sources</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">verdict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">State</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">min</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">deletion</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">addition</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="n">rule</span><span class="p">:</span> <span class="n">Requirement</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">activities</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Activity</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
+           <span class="n">facts</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Fact</span><span class="p">,</span> <span class="o">...</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Report</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;只在完整、已规范化的活动清单上判定。地点无法识别、活动漏抽需要上游另外处理。&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">rule</span><span class="o">.</span><span class="n">attributes</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">rule</span><span class="o">.</span><span class="n">forbidden</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">version</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;规则或版本不完整，不能用空条件证明通过&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">({</span><span class="n">a</span><span class="o">.</span><span class="n">id</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">activities</span><span class="p">})</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">activities</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;同一版本活动 ID 重复，无法安全关联证据&quot;</span><span class="p">)</span>
+    <span class="c1"># 接口假定独立资料已由上游审核。无引用、其他版本和无关属性均不参与计算。</span>
+    <span class="n">evidence</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="nb">set</span><span class="p">[</span><span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">set</span><span class="p">)</span>
+    <span class="n">references</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">set</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">facts</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">version</span> <span class="o">==</span> <span class="n">version</span> <span class="ow">and</span> <span class="n">f</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="ow">and</span> <span class="n">f</span><span class="o">.</span><span class="n">attribute</span> <span class="ow">in</span> <span class="n">rule</span><span class="o">.</span><span class="n">attributes</span><span class="p">:</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">activity_id</span><span class="p">,</span> <span class="n">f</span><span class="o">.</span><span class="n">attribute</span><span class="p">)</span>
+            <span class="n">evidence</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+            <span class="n">references</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">source</span><span class="p">)</span>
+    <span class="c1"># 每条已安排活动只扫描一次，同时保留足以复查的活动 ID 与证据引用。</span>
+    <span class="n">conflicts</span><span class="p">,</span> <span class="n">witnesses</span><span class="p">,</span> <span class="n">unresolved</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="n">sources</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="n">addition</span> <span class="o">=</span> <span class="n">State</span><span class="o">.</span><span class="n">FAIL</span>
+    <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">activities</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="s2">&quot;scheduled&quot;</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">place</span> <span class="o">==</span> <span class="n">rule</span><span class="o">.</span><span class="n">forbidden</span><span class="p">:</span>
+            <span class="n">conflicts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+        <span class="n">check</span> <span class="o">=</span> <span class="n">State</span><span class="o">.</span><span class="n">PASS</span>
+        <span class="k">for</span> <span class="n">attr</span> <span class="ow">in</span> <span class="n">rule</span><span class="o">.</span><span class="n">attributes</span><span class="p">:</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">attr</span><span class="p">)</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="n">evidence</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+            <span class="c1"># 正反来源冲突和完全缺失都不能直接下结论。重复的同向来源不提升等级。</span>
+            <span class="n">status</span> <span class="o">=</span> <span class="n">State</span><span class="o">.</span><span class="n">UNKNOWN</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">State</span><span class="o">.</span><span class="n">PASS</span> <span class="k">if</span> <span class="kc">True</span> <span class="ow">in</span> <span class="n">values</span> <span class="k">else</span> <span class="n">State</span><span class="o">.</span><span class="n">FAIL</span>
+            <span class="k">if</span> <span class="n">status</span> <span class="o">==</span> <span class="n">State</span><span class="o">.</span><span class="n">UNKNOWN</span><span class="p">:</span>
+                <span class="n">unresolved</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+            <span class="n">sources</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">references</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
+            <span class="n">check</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">check</span><span class="p">,</span> <span class="n">status</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">check</span> <span class="o">==</span> <span class="n">State</span><span class="o">.</span><span class="n">PASS</span><span class="p">:</span>
+            <span class="n">witnesses</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+        <span class="n">addition</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">addition</span><span class="p">,</span> <span class="n">check</span><span class="p">)</span>
+    <span class="n">deletion</span> <span class="o">=</span> <span class="n">State</span><span class="o">.</span><span class="n">FAIL</span> <span class="k">if</span> <span class="n">conflicts</span> <span class="k">else</span> <span class="n">State</span><span class="o">.</span><span class="n">PASS</span>
+    <span class="k">return</span> <span class="n">Report</span><span class="p">(</span><span class="n">deletion</span><span class="p">,</span> <span class="n">addition</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">conflicts</span><span class="p">),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">witnesses</span><span class="p">),</span>
+                  <span class="nb">tuple</span><span class="p">(</span><span class="n">unresolved</span><span class="p">),</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">sources</span><span class="p">)))</span>
+
+
+<span class="n">RULE</span> <span class="o">=</span> <span class="n">Requirement</span><span class="p">(</span><span class="s2">&quot;grotto&quot;</span><span class="p">,</span> <span class="p">(</span><span class="s2">&quot;museum&quot;</span><span class="p">,</span> <span class="s2">&quot;indoor&quot;</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">simulate</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;③④的活动相同，改写摘要和补类别词都没有资格新增独立证据。&quot;&quot;&quot;</span>
+    <span class="n">old</span> <span class="o">=</span> <span class="p">(</span><span class="n">Activity</span><span class="p">(</span><span class="s2">&quot;d1&quot;</span><span class="p">,</span> <span class="s2">&quot;grotto&quot;</span><span class="p">),</span> <span class="n">Activity</span><span class="p">(</span><span class="s2">&quot;d2&quot;</span><span class="p">,</span> <span class="s2">&quot;gallery&quot;</span><span class="p">))</span>
+    <span class="n">new</span> <span class="o">=</span> <span class="p">(</span><span class="n">Activity</span><span class="p">(</span><span class="s2">&quot;d1&quot;</span><span class="p">,</span> <span class="s2">&quot;gallery&quot;</span><span class="p">),)</span>
+    <span class="n">both</span> <span class="o">=</span> <span class="p">(</span><span class="n">Activity</span><span class="p">(</span><span class="s2">&quot;d1a&quot;</span><span class="p">,</span> <span class="s2">&quot;grotto&quot;</span><span class="p">),</span> <span class="n">Activity</span><span class="p">(</span><span class="s2">&quot;d1b&quot;</span><span class="p">,</span> <span class="s2">&quot;gallery&quot;</span><span class="p">))</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="p">[</span><span class="n">verify</span><span class="p">(</span><span class="n">RULE</span><span class="p">,</span> <span class="s2">&quot;v2&quot;</span><span class="p">,</span> <span class="n">days</span><span class="p">,</span> <span class="p">())</span> <span class="k">for</span> <span class="n">days</span> <span class="ow">in</span> <span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">both</span><span class="p">)]</span>
+    <span class="k">assert</span> <span class="p">[</span><span class="n">r</span><span class="o">.</span><span class="n">verdict</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span><span class="n">State</span><span class="o">.</span><span class="n">FAIL</span><span class="p">,</span> <span class="n">State</span><span class="o">.</span><span class="n">FAIL</span><span class="p">,</span> <span class="n">State</span><span class="o">.</span><span class="n">UNKNOWN</span><span class="p">,</span> <span class="n">State</span><span class="o">.</span><span class="n">UNKNOWN</span><span class="p">,</span> <span class="n">State</span><span class="o">.</span><span class="n">FAIL</span><span class="p">]</span>
+    <span class="k">assert</span> <span class="n">results</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">==</span> <span class="n">results</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;人工映射①至⑤&quot;</span><span class="p">,</span> <span class="p">[</span><span class="n">r</span><span class="o">.</span><span class="n">verdict</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span><span class="p">])</span>
+    <span class="c1"># 在独立来源中注入两个合成事实，只改变证据，不改变候选。</span>
+    <span class="n">museum</span> <span class="o">=</span> <span class="n">Fact</span><span class="p">(</span><span class="s2">&quot;v2&quot;</span><span class="p">,</span> <span class="s2">&quot;d1&quot;</span><span class="p">,</span> <span class="s2">&quot;museum&quot;</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">&quot;fixture:category&quot;</span><span class="p">)</span>
+    <span class="n">indoor</span> <span class="o">=</span> <span class="n">Fact</span><span class="p">(</span><span class="s2">&quot;v2&quot;</span><span class="p">,</span> <span class="s2">&quot;d1&quot;</span><span class="p">,</span> <span class="s2">&quot;indoor&quot;</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">&quot;fixture:indoor&quot;</span><span class="p">)</span>
+    <span class="n">known</span> <span class="o">=</span> <span class="n">verify</span><span class="p">(</span><span class="n">RULE</span><span class="p">,</span> <span class="s2">&quot;v2&quot;</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="p">(</span><span class="n">museum</span><span class="p">,</span> <span class="n">indoor</span><span class="p">))</span>
+    <span class="k">assert</span> <span class="n">known</span><span class="o">.</span><span class="n">verdict</span> <span class="o">==</span> <span class="n">State</span><span class="o">.</span><span class="n">PASS</span> <span class="ow">and</span> <span class="n">known</span><span class="o">.</span><span class="n">witnesses</span> <span class="o">==</span> <span class="p">(</span><span class="s2">&quot;d1&quot;</span><span class="p">,)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">known</span><span class="o">.</span><span class="n">sources</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span>
+    <span class="k">assert</span> <span class="n">verify</span><span class="p">(</span><span class="n">RULE</span><span class="p">,</span> <span class="s2">&quot;v2&quot;</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="p">(</span><span class="n">museum</span><span class="p">,))</span><span class="o">.</span><span class="n">verdict</span> <span class="o">==</span> <span class="n">State</span><span class="o">.</span><span class="n">UNKNOWN</span>
+    <span class="k">assert</span> <span class="n">verify</span><span class="p">(</span><span class="n">RULE</span><span class="p">,</span> <span class="s2">&quot;v3&quot;</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="p">(</span><span class="n">museum</span><span class="p">,</span> <span class="n">indoor</span><span class="p">))</span><span class="o">.</span><span class="n">verdict</span> <span class="o">==</span> <span class="n">State</span><span class="o">.</span><span class="n">UNKNOWN</span>
+    <span class="n">opposite</span> <span class="o">=</span> <span class="n">Fact</span><span class="p">(</span><span class="s2">&quot;v2&quot;</span><span class="p">,</span> <span class="s2">&quot;d1&quot;</span><span class="p">,</span> <span class="s2">&quot;indoor&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">&quot;fixture:outdoor&quot;</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="n">verify</span><span class="p">(</span><span class="n">RULE</span><span class="p">,</span> <span class="s2">&quot;v2&quot;</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="p">(</span><span class="n">museum</span><span class="p">,</span> <span class="n">opposite</span><span class="p">))</span><span class="o">.</span><span class="n">verdict</span> <span class="o">==</span> <span class="n">State</span><span class="o">.</span><span class="n">FAIL</span>
+    <span class="k">assert</span> <span class="n">verify</span><span class="p">(</span><span class="n">RULE</span><span class="p">,</span> <span class="s2">&quot;v2&quot;</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="p">(</span><span class="n">museum</span><span class="p">,</span> <span class="n">indoor</span><span class="p">,</span> <span class="n">opposite</span><span class="p">))</span><span class="o">.</span><span class="n">verdict</span> <span class="o">==</span> <span class="n">State</span><span class="o">.</span><span class="n">UNKNOWN</span>
+    <span class="k">assert</span> <span class="n">verify</span><span class="p">(</span><span class="n">RULE</span><span class="p">,</span> <span class="s2">&quot;v2&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">Activity</span><span class="p">(</span><span class="s2">&quot;d1&quot;</span><span class="p">,</span> <span class="s2">&quot;gallery&quot;</span><span class="p">,</span> <span class="s2">&quot;optional&quot;</span><span class="p">),),</span> <span class="p">(</span><span class="n">museum</span><span class="p">,</span> <span class="n">indoor</span><span class="p">))</span><span class="o">.</span><span class="n">verdict</span> <span class="o">==</span> <span class="n">State</span><span class="o">.</span><span class="n">FAIL</span>
+    <span class="k">assert</span> <span class="n">verify</span><span class="p">(</span><span class="n">RULE</span><span class="p">,</span> <span class="s2">&quot;v2&quot;</span><span class="p">,</span> <span class="p">(),</span> <span class="p">())</span><span class="o">.</span><span class="n">verdict</span> <span class="o">==</span> <span class="n">State</span><span class="o">.</span><span class="n">FAIL</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">verify</span><span class="p">(</span><span class="n">RULE</span><span class="p">,</span> <span class="s2">&quot;v2&quot;</span><span class="p">,</span> <span class="n">new</span> <span class="o">+</span> <span class="n">new</span><span class="p">,</span> <span class="p">())</span>
+    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+        <span class="k">pass</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">AssertionError</span><span class="p">(</span><span class="s2">&quot;重复活动 ID 不能合并&quot;</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">reference</span><span class="p">(</span><span class="n">cells</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">State</span><span class="p">,</span> <span class="o">...</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">State</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;独立判据：穷举每个未知属性的真假补全，用普通布尔逻辑计算每个可能世界。&quot;&quot;&quot;</span>
+    <span class="n">choices</span> <span class="o">=</span> <span class="p">[(</span><span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span> <span class="k">if</span> <span class="n">x</span> <span class="o">==</span> <span class="n">State</span><span class="o">.</span><span class="n">UNKNOWN</span> <span class="k">else</span> <span class="p">(</span><span class="n">x</span> <span class="o">==</span> <span class="n">State</span><span class="o">.</span><span class="n">PASS</span><span class="p">,)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">cells</span><span class="p">]</span>
+    <span class="n">answers</span> <span class="o">=</span> <span class="p">{(</span><span class="n">p</span> <span class="ow">and</span> <span class="n">q</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="n">r</span> <span class="ow">and</span> <span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">product</span><span class="p">(</span><span class="o">*</span><span class="n">choices</span><span class="p">)}</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">answers</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">State</span><span class="o">.</span><span class="n">UNKNOWN</span>
+    <span class="k">return</span> <span class="n">State</span><span class="o">.</span><span class="n">PASS</span> <span class="k">if</span> <span class="kc">True</span> <span class="ow">in</span> <span class="n">answers</span> <span class="k">else</span> <span class="n">State</span><span class="o">.</span><span class="n">FAIL</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">exhaustive</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;固定两项已安排且不含禁去地点的活动，比较两种量词顺序。枚举次数不代表线上概率。&quot;&quot;&quot;</span>
+    <span class="n">items</span> <span class="o">=</span> <span class="p">(</span><span class="n">Activity</span><span class="p">(</span><span class="s2">&quot;a&quot;</span><span class="p">,</span> <span class="s2">&quot;one&quot;</span><span class="p">),</span> <span class="n">Activity</span><span class="p">(</span><span class="s2">&quot;b&quot;</span><span class="p">,</span> <span class="s2">&quot;two&quot;</span><span class="p">))</span>
+    <span class="n">columns</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">product</span><span class="p">((</span><span class="s2">&quot;a&quot;</span><span class="p">,</span> <span class="s2">&quot;b&quot;</span><span class="p">),</span> <span class="n">RULE</span><span class="o">.</span><span class="n">attributes</span><span class="p">))</span>
+    <span class="n">matrix</span><span class="p">:</span> <span class="n">Counter</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
+    <span class="c1"># 供本地文章交互区使用，四位键依次是两项活动的类别、环境，不在页面端重写判定。</span>
+    <span class="n">trials</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">cells</span> <span class="ow">in</span> <span class="n">product</span><span class="p">(</span><span class="n">State</span><span class="p">,</span> <span class="n">repeat</span><span class="o">=</span><span class="mi">4</span><span class="p">):</span>
+        <span class="n">facts</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">Fact</span><span class="p">(</span><span class="s2">&quot;v2&quot;</span><span class="p">,</span> <span class="n">aid</span><span class="p">,</span> <span class="n">attr</span><span class="p">,</span> <span class="n">value</span> <span class="o">==</span> <span class="n">State</span><span class="o">.</span><span class="n">PASS</span><span class="p">,</span> <span class="s2">&quot;fixture:cell&quot;</span><span class="p">)</span>
+                      <span class="k">for</span> <span class="p">(</span><span class="n">aid</span><span class="p">,</span> <span class="n">attr</span><span class="p">),</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">columns</span><span class="p">,</span> <span class="n">cells</span><span class="p">)</span> <span class="k">if</span> <span class="n">value</span> <span class="o">!=</span> <span class="n">State</span><span class="o">.</span><span class="n">UNKNOWN</span><span class="p">)</span>
+        <span class="n">actual</span> <span class="o">=</span> <span class="n">verify</span><span class="p">(</span><span class="n">RULE</span><span class="p">,</span> <span class="s2">&quot;v2&quot;</span><span class="p">,</span> <span class="n">items</span><span class="p">,</span> <span class="n">facts</span><span class="p">)</span><span class="o">.</span><span class="n">verdict</span>
+        <span class="n">expected</span> <span class="o">=</span> <span class="n">reference</span><span class="p">(</span><span class="n">cells</span><span class="p">)</span>
+        <span class="k">assert</span> <span class="n">actual</span> <span class="o">==</span> <span class="n">expected</span><span class="p">,</span> <span class="p">(</span><span class="n">cells</span><span class="p">,</span> <span class="n">expected</span><span class="p">,</span> <span class="n">actual</span><span class="p">)</span>
+        <span class="c1"># 故意写错的基线：分别找一个博物馆、一个室内活动，允许两条证据来自不同活动。</span>
+        <span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">s</span> <span class="o">=</span> <span class="n">cells</span>
+        <span class="n">split</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">r</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">s</span><span class="p">))</span>
+        <span class="n">matrix</span><span class="p">[</span><span class="n">expected</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">split</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">trials</span><span class="p">[</span><span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">cells</span><span class="p">)]</span> <span class="o">=</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">split</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">actual</span><span class="p">))</span>
+    <span class="k">assert</span> <span class="nb">sum</span><span class="p">(</span><span class="n">matrix</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">==</span> <span class="mi">81</span>
+    <span class="k">if</span> <span class="s2">&quot;--json&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;行=独立判据，列=跨活动拼接&quot;</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">matrix</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
+    <span class="k">return</span> <span class="n">trials</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="k">if</span> <span class="s2">&quot;--json&quot;</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">exhaustive</span><span class="p">()))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">simulate</span><span class="p">()</span>
+        <span class="n">exhaustive</span><span class="p">()</span>
+</code></pre></details>
+</section>
+<p>下面是 <strong>允许跨活动拼接</strong> 的错误实现与独立判据的交叉结果。行是参考实现，列是错误实现，主对角线以外就是分歧。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>参考判定</th>
+<th style="text-align:right">被判违反</th>
+<th style="text-align:right">被判未知</th>
+<th style="text-align:right">被判满足</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>违反</td>
+<td style="text-align:right">17</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right"><strong>2</strong></td>
+</tr>
+<tr>
+<td>未知</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">33</td>
+<td style="text-align:right"><strong>6</strong></td>
+</tr>
+<tr>
+<td>满足</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">17</td>
+</tr>
+</tbody>
+</table></div>
+<p>错误实现一共放行了 25 组。其中 2 组可以确定违反，6 组证据还不够。另有 6 组明明违反，却被降成了未知。<strong>要求属性绑定同一项活动后，原型与参考实现的 81 个判定全部一致。</strong></p>
+<p>这 14 处分歧为什么全在对角线的同一边？对任意一项活动，它的两个属性都不会超过各列最大值。于是先按行取最小再取最大，永远小于等于先按列取最大再取最小。跨对象拼接只可能让结论更乐观。在这套三值规则下，它不会把满足误判成违反。</p>
+<p>穷举适合当测试，放到请求里就不合适了。若有 u 项未知，参考实现最多要检查 2ᵘ 种补全。原型先为 E 条证据建索引，再扫描 N 项活动的 K 个属性，平均查表为常数时，判定部分耗时是 O(E + N × K)，另算输出证据引用的整理成本。</p>
+<p>这 81 组没有按真实流量加权，也没有模拟场馆识别错误、来源过期或属性之间的依赖。它只验证了一个范围明确的性质，不能把 8/25 写成线上误放率。</p>
+<h2 id="part-8">8. 真要接回 Agent Loop，我会先让它只记录分歧</h2>
+<p>在项目里，接入点可以放在 <code>AgentLoopRefiner.review_issues</code> 拿到候选以后、<code>refine_payload</code> 生成纠错指令以前。第一步并行记录旧规则和新报告，沿用旧行为。只有已经能稳定提供活动映射和证据的样本，才进入比较。没有映射的请求要单独计数，否则最难的样本会悄悄从分母里消失。</p>
+<p>我会按同一个用户消息和候选版本关联三份记录，保存抽取前后的约束差异、每条要求的判定与来源、下一轮实际改变的字段。这样可以直接问一句，<strong>这次重试从未通过变成通过，究竟是活动改了、证据补了，还是词换了？</strong></p>
+<p>接下来才考虑让报告决定动作。已知冲突交给规划器，缺证据先查权限，漏提回到意图识别。这里还有个容易引入的新 Bug。原来单阶段最多三次候选，如果每次回到意图识别都重新获得三次机会，局部有上限的循环就可能在模块之间绕个不停。</p>
+<p>因此，总的尝试预算要跟着这次用户请求走。若阶段回退，预算不能重置。如果同一个约束、同一个候选和同一组证据已经得到相同的未知结论，再调一次模型之前，先说明这一轮有什么新输入。这是我准备接入时要加的限制，当前原型只负责判定。</p>
+<p>最后留一道我还没决定怎么判的题。如果用户说「想找个室内博物馆」，模型写了具体馆名和展厅，没有独立资料，你会让它作为待核实的建议进入日程吗？</p>
+<p>再多一句呢？</p>
+<blockquote>
+<p>同行人脚扭了，不能走室外路段。</p>
+</blockquote>
+<p>这时，即使资料能证明展厅在室内，也没有回答从下车点到入口要走多远、需不需要排露天队。校验器继续盯着场馆的「室内」标签，可能每一项都打了勾，用户最担心的事却仍然没人检查。</p>
+<p>你在自己的 Agent 里怎么划这条线？<strong>哪些条件缺了证据可以带着说明交付，哪些必须停下来？这个决定由用户说法、任务风险，还是产品对结果的承诺来定？</strong></p>
+<hr />
+<p><em>Agent 开发手记 · 第 02 篇。真实运行来自 2026 年 12 月 29 日本地固定题 M10 的前两次归档。交叉对照、开关实验与用词测试调用项目当前校验函数，纠错循环由脚本提供候选。三值验证器使用人工映射和合成证据，只做离线实验。</em></p>
+<p><a href="https://juejin.cn/post/7724523252157005858">上一篇 · 我做 Agent 开发时，如何设计多轮任务的执行流程？</a></p>
+</article></main>
+<nav aria-label="文章目录"><b>本篇目录</b><a href="#part-1">1. 明明记住了用户原话，为什么程序没检查？</a><a href="#part-2">2. 把两次完整运行拆成八次函数调用</a><a href="#part-3">3. 关掉删除检查，为什么测试还是绿的？</a><a href="#part-4">4. 把匹配词缩短两个字，连否定句都判反了</a><a href="#part-5">5. 一次纠错，为什么只补了几个字就能通过？</a><a href="#part-6">6. 我把校验器的返回值从一个布尔值改成了一份报告</a><a href="#part-7">7. 怎么证明新校验器没把同一个错误换种写法？</a><a href="#part-8">8. 真要接回 Agent Loop，我会先让它只记录分歧</a><a href="#lab">实验一 · 开关约束</a><a href="#joinlab">实验二 · 绑定证据</a></nav>
+<script>const experiment={"rows": [{"A": {"passed": false, "repairs": ["从实际活动中移除「龙门石窟」", "在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"], "instruction": "仅修正以下问题：按本轮修改重新提供完整逐日活动，删除已取消的安排，不要复制旧版；从实际活动中移除「龙门石窟」；在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"}, "B": {"passed": false, "repairs": [], "instruction": "仅修正以下问题：按本轮修改重新提供完整逐日活动，删除已取消的安排，不要复制旧版"}, "-": {"passed": false, "repairs": [], "instruction": "仅修正以下问题：按本轮修改重新提供完整逐日活动，删除已取消的安排，不要复制旧版"}, "D": {"passed": false, "repairs": ["从实际活动中移除「龙门石窟」"], "instruction": "仅修正以下问题：按本轮修改重新提供完整逐日活动，删除已取消的安排，不要复制旧版；从实际活动中移除「龙门石窟」"}, "R": {"passed": false, "repairs": ["在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"], "instruction": "仅修正以下问题：按本轮修改重新提供完整逐日活动，删除已取消的安排，不要复制旧版；在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"}, "DR": {"passed": false, "repairs": ["从实际活动中移除「龙门石窟」", "在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"], "instruction": "仅修正以下问题：按本轮修改重新提供完整逐日活动，删除已取消的安排，不要复制旧版；从实际活动中移除「龙门石窟」；在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"}}, {"A": {"passed": false, "repairs": ["从实际活动中移除「龙门石窟」", "在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"], "instruction": "仅修正以下问题：按本轮修改重新提供完整逐日活动，删除已取消的安排，不要复制旧版；从实际活动中移除「龙门石窟」；在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"}, "B": {"passed": true, "repairs": [], "instruction": ""}, "-": {"passed": true, "repairs": [], "instruction": ""}, "D": {"passed": false, "repairs": ["从实际活动中移除「龙门石窟」"], "instruction": "仅修正以下问题：按本轮修改重新提供完整逐日活动，删除已取消的安排，不要复制旧版；从实际活动中移除「龙门石窟」"}, "R": {"passed": false, "repairs": ["在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"], "instruction": "仅修正以下问题：按本轮修改重新提供完整逐日活动，删除已取消的安排，不要复制旧版；在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"}, "DR": {"passed": false, "repairs": ["从实际活动中移除「龙门石窟」", "在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"], "instruction": "仅修正以下问题：按本轮修改重新提供完整逐日活动，删除已取消的安排，不要复制旧版；从实际活动中移除「龙门石窟」；在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"}}, {"A": {"passed": false, "repairs": ["在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"], "instruction": "仅修正以下问题：按本轮修改重新提供完整逐日活动，删除已取消的安排，不要复制旧版；在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"}, "B": {"passed": true, "repairs": [], "instruction": ""}, "-": {"passed": true, "repairs": [], "instruction": ""}, "D": {"passed": true, "repairs": [], "instruction": ""}, "R": {"passed": false, "repairs": ["在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"], "instruction": "仅修正以下问题：按本轮修改重新提供完整逐日活动，删除已取消的安排，不要复制旧版；在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"}, "DR": {"passed": false, "repairs": ["在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"], "instruction": "仅修正以下问题：按本轮修改重新提供完整逐日活动，删除已取消的安排，不要复制旧版；在合适日期合适时段的活动正文中实际安排「室内博物馆」，保留原称呼并说明具体安排"}}, {"A": {"passed": true, "repairs": [], "instruction": ""}, "B": {"passed": true, "repairs": [], "instruction": ""}, "-": {"passed": true, "repairs": [], "instruction": ""}, "D": {"passed": true, "repairs": [], "instruction": ""}, "R": {"passed": true, "repairs": [], "instruction": ""}, "DR": {"passed": true, "repairs": [], "instruction": ""}}, {"A": {"passed": false, "repairs": ["从实际活动中移除「龙门石窟」"], "instruction": "仅修正以下问题：按本轮修改重新提供完整逐日活动，删除已取消的安排，不要复制旧版；从实际活动中移除「龙门石窟」"}, "B": {"passed": true, "repairs": [], "instruction": ""}, "-": {"passed": true, "repairs": [], "instruction": ""}, "D": {"passed": false, "repairs": ["从实际活动中移除「龙门石窟」"], "instruction": "仅修正以下问题：按本轮修改重新提供完整逐日活动，删除已取消的安排，不要复制旧版；从实际活动中移除「龙门石窟」"}, "R": {"passed": true, "repairs": [], "instruction": ""}, "DR": {"passed": false, "repairs": ["从实际活动中移除「龙门石窟」"], "instruction": "仅修正以下问题：按本轮修改重新提供完整逐日活动，删除已取消的安排，不要复制旧版；从实际活动中移除「龙门石窟」"}}], "afternoons": ["游龙门石窟，优先看西山石窟和奉先寺；东山段视体力和入园时间加走。周末预留排队时间，出发前核实预约要求和最晚入园时间。", "午后游览龙门石窟。", "午餐后前往洛阳博物馆。进馆后按体力挑一两个展厅，不走全馆；出发前核实预约、开放时间和轮椅借用条件。若到得晚、排队太久或脚痛加重，直接休息，不另找景点。", "午餐后前往洛阳博物馆。进馆后按体力挑一两个展厅，不走全馆；出发前核实预约、开放时间和轮椅借用条件。若到得晚、排队太久或脚痛加重，直接休息，不另找景点。本时段参观室内博物馆。", "午后游览龙门石窟，随后参观室内博物馆。"]};
+// 选项只用来读取预先计算的实测值。切换时同步更新文字和辅助技术读到的状态。
+const read = id => document.getElementById(id);
+function showTrial(){
+  const index=read('pick').selectedIndex;
+  const mask=(read('remove').checked?'D':'')+(read('require').checked?'R':'')||'-';
+  const result=experiment.rows[index][mask];
+  read('activity').textContent='第一天下午　'+experiment.afternoons[index];
+  read('verdict').textContent=result.passed?'放行':'拦截';
+  read('verdict').className=result.passed?'pass':'';
+  // 旧稿在活动文本相等时提前返回。地点修正只会在组装下一次输入时另行计算。
+  read('response').textContent=index===0?'活动文本和日期没有变化，提前返回。即使关掉两个开关也会拦截。':
+    result.passed?(mask==='-'?'措辞有变化，程序没有收到要核对的地点。':'活动文字有变化，已开启的地点检查没有发现缺口。'):
+    result.repairs.join('。');
+  read('detail').hidden=result.passed;
+  read('instruction').textContent=result.instruction;
+}
+read('lab').addEventListener('change',showTrial);
+showTrial();
+
+const trials={"0000": [0, 0], "0001": [0, 0], "0002": [0, 0], "0010": [0, 0], "0011": [1, 1], "0012": [1, 1], "0020": [0, 0], "0021": [1, 1], "0022": [2, 2], "0100": [0, 0], "0101": [0, 0], "0102": [0, 0], "0110": [1, 0], "0111": [1, 1], "0112": [1, 1], "0120": [1, 0], "0121": [1, 1], "0122": [2, 2], "0200": [0, 0], "0201": [0, 0], "0202": [0, 0], "0210": [1, 0], "0211": [1, 1], "0212": [1, 1], "0220": [2, 0], "0221": [2, 1], "0222": [2, 2], "1000": [0, 0], "1001": [1, 0], "1002": [1, 0], "1010": [0, 0], "1011": [1, 1], "1012": [1, 1], "1020": [0, 0], "1021": [1, 1], "1022": [2, 2], "1100": [1, 1], "1101": [1, 1], "1102": [1, 1], "1110": [1, 1], "1111": [1, 1], "1112": [1, 1], "1120": [1, 1], "1121": [1, 1], "1122": [2, 2], "1200": [1, 1], "1201": [1, 1], "1202": [1, 1], "1210": [1, 1], "1211": [1, 1], "1212": [1, 1], "1220": [2, 1], "1221": [2, 1], "1222": [2, 2], "2000": [0, 0], "2001": [1, 0], "2002": [2, 0], "2010": [0, 0], "2011": [1, 1], "2012": [2, 1], "2020": [0, 0], "2021": [1, 1], "2022": [2, 2], "2100": [1, 1], "2101": [1, 1], "2102": [2, 1], "2110": [1, 1], "2111": [1, 1], "2112": [2, 1], "2120": [1, 1], "2121": [1, 1], "2122": [2, 2], "2200": [2, 2], "2201": [2, 2], "2202": [2, 2], "2210": [2, 2], "2211": [2, 2], "2212": [2, 2], "2220": [2, 2], "2221": [2, 2], "2222": [2, 2]};
+// 每个控件表示独立的属性取值。页面只展示 Python 实验的实测结果，不依赖在线服务。
+const selectors = [...document.querySelectorAll('#joinlab select')];
+const divergent = Object.keys(trials).filter(k=>trials[k][0]!==trials[k][1]).sort();
+const captions = ['违反','未知','满足'];
+for(const control of selectors){
+  ['否','未知','是'].forEach((s,i)=>control.add(new Option(s,String(i))));
+  control.addEventListener('change',showPair);
+}
+// 分歧时指出跨活动合并的风险，相同时也不将枚举结论泛化为真实数据质量。
+function showPair(){
+  const k=selectors.map(s=>s.value).join('');
+  const [split,same]=trials[k];
+  for(const [id,status] of [['cross',split],['bound',same]]){
+    read(id).textContent=captions[status];
+    read(id).className='value'+status;
+  }
+  read('explain').textContent=split===same?'两种顺序在这个输入下得到相同判定。':
+      same===1?'每列都能找到肯定证据，但没有一行两项都是「是」。仍有一项活动可能满足。':
+      split===2?'两列各有一个「是」，但每项活动都至少有一个「否」。没有同一项活动满足全部条件。':
+      '每项活动都有明确的反证。先分列合并掩盖了这个事实。';
+}
+function loadPair(key){
+  selectors.forEach((s,i)=>s.value=key[i]);
+  showPair();
+}
+read('resetcase').onclick=()=>loadPair('2002');
+read('nextcase').onclick=()=>{
+  const key=selectors.map(s=>s.value).join('');
+  loadPair(divergent[(divergent.indexOf(key)+1)%divergent.length]);
+};
+loadPair('2002');
+</script></body></html>
