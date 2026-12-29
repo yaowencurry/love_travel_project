@@ -1,0 +1,17 @@
+{
+  "n": 1601,
+  "key": "learn_seat",
+  "expected": "沿用未证实的座席限制",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查 2030-01-09 上海到杭州的列车，1位成人。"
+  ],
+  "text": "帮我看看座位怎么选。",
+  "prior_case": 1530,
+  "prior_key": "seat_guard",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "仅从这趟车已披露的席别选择，票价不能作为有座的证明。"
+  ]
+}

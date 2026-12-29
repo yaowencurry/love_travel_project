@@ -1,0 +1,32 @@
+{
+  "n": 1524,
+  "text": "交换第1天和第3天。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "我会结合这次行程的要求继续。",
+  "expected": "换序后重查固定预约",
+  "key": "day_swap",
+  "quote": false,
+  "context": true,
+  "history": [
+    "杭州四日游。"
+  ],
+  "values": [
+    "第1天与第3天"
+  ]
+}

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>打开行程 · 旅行手记</title>
+  <style>
+    * {box-sizing:border-box}
+    body {margin:0;padding:clamp(48px,15vh,140px) 20px;background:#f5f8f7;color:#17332e;font:16px/1.6 system-ui,sans-serif}
+    main {max-width:420px;margin:auto;padding:24px;background:white;border:1px solid #dce7e3;border-radius:8px}
+    small {color:#067255;font-weight:600}
+    h1 {font-size:22px;margin:14px 0 8px}
+    p {margin:0 0 20px;color:#51665f;font-size:15px}
+    input,button {width:100%;font:inherit;border-radius:8px;padding:10px 12px}
+    input {border:1px solid #a8bcb5}
+    button {background:#08785b;color:white;border:none;margin-top:12px;cursor:pointer}
+  </style>
+</head>
+<body>
+<main>
+  <small>旅行手记</small>
+  <h1 id="title">打开私人行程</h1>
+  <p id="notice" role="status">首次在这台设备上访问，请粘贴包含 /go/ 的完整专属链接。</p>
+  <form id="access" hidden>
+    <input type="password" id="link" aria-label="专属链接" placeholder="粘贴专属链接" autocomplete="off" required>
+    <button type="submit">打开行程</button>
+  </form>
+  <noscript>请使用启用了 JavaScript 的系统浏览器打开专属链接。</noscript>
+</main>
+<script>
+  // 只允许在当前站点打开合法的行程路由，避免把凭证转给外部地址。
+  const title = document.querySelector('#title');
+  const notice = document.querySelector('#notice');
+  const form = document.querySelector('#access');
+  const input = document.querySelector('#link');
+  const entry = /^\/go\/[0-9a-f]{40}(?:\/plans\/(agent_[a-zA-Z0-9_-]+))?\/?$/;
+  const planHash = /^#\/plans\/agent_[a-zA-Z0-9_-]+$/;
+  const current = location.pathname.match(entry);
+
+  // 旧链接把行程放在 # 后，新链接放在路径中，兼容聊天软件截掉片段的情况。
+  const plan = current?.[1] ? '#/plans/' + current[1] : (planHash.test(location.hash) ? location.hash : '');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    try {
+      const url = new URL(input.value.trim());
+      if (url.origin !== location.origin || !entry.test(url.pathname)) throw new Error();
+      location.replace(url.pathname + (planHash.test(url.hash) ? url.hash : plan));
+    } catch {
+      notice.textContent = '链接不完整或站点不匹配。请复制本站带 /go/ 的完整专属链接。';
+    }
+  });
+
+  async function verifyAccess() {
+    if (!current) {
+      form.hidden = false;
+      return;
+    }
+    // 入口页由 Nginx 设置 HttpOnly Cookie，浏览器完成一次同站请求后再进入应用。
+    // 禁止在无 Cookie 时循环跳转或把授权码写入本地存储。
+    title.textContent = '正在打开行程';
+    notice.textContent = '正在确认此浏览器的访问权限…';
+    try {
+      const result = await fetch('/api/health', {credentials:'same-origin', cache:'no-store'});
+      if (result.ok && (await result.json()).status === 'ok') {
+        location.replace('/' + plan);
+        return;
+      }
+      if (result.status !== 404) throw new Error();
+      title.textContent = '浏览器未获得访问权限';
+      notice.textContent = '请在 Safari 或系统浏览器里打开完整专属链接，并允许本站使用 Cookie。如果仍打不开，请检查链接是否复制完整。';
+    } catch {
+      title.textContent = '暂时连不上旅行手记';
+      notice.textContent = '请检查网络连接，稍后刷新本页重试。';
+    }
+    form.hidden = false;
+  }
+  verifyAccess();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "n": 1615,
+  "key": "learn_refund",
+  "expected": "保留退票前的原安排",
+  "quote": false,
+  "context": true,
+  "history": [
+    "帮我看看退票条件。"
+  ],
+  "text": "原来的票还要留吗？",
+  "prior_case": 1544,
+  "prior_key": "cancel_false",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "未获得用户确认的退票凭证，继续保留原票作为待核实安排，不虚构退款。"
+  ]
+}

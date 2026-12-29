@@ -1,0 +1,199 @@
+/* 光源、玻璃边缘和回弹曲线共用同一组参数。浮层挂在 body，需要从根节点继承。 */
+:root {
+  --rim: inset 0 1px 1px #fff, inset 1px 0 1px #ffffff80, inset 0 -1px 1px #ffffff70;
+  --depth: 0 14px 42px #06294124, 0 3px 8px #0629410a;
+  --spring: cubic-bezier(.2,.85,.28,1.18);
+  --frost: saturate(155%) blur(25px);
+  --light: radial-gradient(ellipse 150px 90px at var(--shine-x,12%) var(--shine-y,0%), #ffffff52, transparent);
+}
+
+/* 同一张风景贯穿三个阶段。长文区域下方增加雾层，视口变化时不拉伸照片。 */
+.travel-layout {
+  isolation:isolate; background:transparent; padding:20px; gap:18px;
+  grid-template-columns:clamp(240px,20vw,300px) minmax(0,1fr);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+}
+.travel-layout::before {
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:linear-gradient(#eaf3fb8c,#e7f2f7b3),url("./assets/alpine.jpg") center/cover #cadbe5;
+}
+.travel-layout.landing::before {
+  background-image:linear-gradient(180deg,transparent 18%,#03203233 45%,#071f2a1a),url("./assets/alpine.jpg");
+}
+.travel-layout .codex-shell { min-height:calc(100svh - 40px); padding-inline:clamp(0px,2vw,32px) }
+.travel-sidebar,.codex-topbar,.codex-composer,.planning-steps,.trip-starters .ant-btn {
+  background:var(--light),linear-gradient(135deg,#ffffffc9,#edf7ff99);
+  -webkit-backdrop-filter:var(--frost); backdrop-filter:var(--frost);
+  border:1px solid #ffffffa8; box-shadow:var(--rim),var(--depth); border-radius:24px;
+}
+.travel-layout .travel-sidebar {
+  height:calc(100dvh - 40px); top:20px; padding:24px 16px; overflow:auto;
+  border-radius:28px; scrollbar-width:thin;
+}
+.travel-sidebar .travel-brand { padding-inline:5px }
+.travel-brand .brand-icon {
+  border-radius:50%; background:linear-gradient(155deg,#3bc6af,#006c69 72%);
+  box-shadow:inset 0 1px 3px white,0 4px 10px #07595f33;
+}
+.travel-brand .ant-typography {color:#102f40}
+.travel-sidebar-head>.ant-btn { background:#ffffff91; border-color:#ffffffbe; height:40px }
+.travel-sidebar .sidebar-plan-row {border-radius:16px; padding:14px 10px;gap:4px}
+.sidebar-plan-row .anticon {color:#315568}
+.sidebar-plan-row .sidebar-plan-summary {color:#405969; margin-top:4px; font-size:12px}
+.travel-sidebar .sidebar-plan-row.active {background:#ffffffa6;border-color:#fffc;box-shadow:var(--rim),0 4px 14px #17384713}
+.travel-layout .codex-topbar {padding:10px 18px; min-height:56px; top:12px}
+.travel-layout .planning-steps {padding:12px 18px; border-radius:18px;color:#415866}
+.travel-layout .planning-steps [aria-current] {color:#00604d;text-decoration:none}
+.travel-layout :is(.batch-decision-card,.trip-overview.final-output-card,.process-history,.draft-preview,.active-stage) {
+  background:#fcfdfff5; border:1px solid #fffe; border-radius:22px; box-shadow:var(--depth);
+}
+.travel-layout .trip-overview .itinerary-title h2 {font-family:inherit;letter-spacing:-.02em;color:#112f40}
+.trip-overview.final-output-card::before {display:none}
+.travel-layout .decision-inline-composer {background:#edf5f8b8;border:1px solid #ffffffbd;border-radius:18px;padding:10px 12px}
+.travel-layout .decision-item-card {border-radius:16px;background:#fff9;padding:14px}
+.travel-layout .batch-decision-card .ant-card-body {padding:clamp(12px,2vw,24px)}
+.travel-layout .decision-card-header h4.ant-typography {font-size:18px}
+.travel-layout .decision-option-list .ant-btn {border-radius:15px}
+.travel-layout.planning .codex-composer {border-radius:22px;background-color:#ffffffbf}
+
+/* 首屏只保留一个主输入区，示例浮在下方，展开偏好时随文档正常下移。 */
+.landing .codex-topbar {display:none}
+.landing .codex-shell {display:flex;flex-direction:column;justify-content:center;padding-bottom:10vh}
+.landing .conversation-stream {padding:0;flex:none;align-items:center}
+.landing .conversation-stream .empty-state {
+  height:auto; background:none; padding:36px 0 28px; text-align:center;align-items:center;width:100%;
+}
+.landing .empty-state h2.ant-typography {
+  color:white; font:600 clamp(30px,3.25vw,56px)/1.32 -apple-system,"PingFang SC",sans-serif;
+  letter-spacing:.015em; text-shadow:0 3px 20px #0018268f,0 1px 4px #001b2d55; margin:0;
+}
+.landing .codex-composer {
+  width:min(100%,740px); margin:0 auto; padding:20px 24px 15px; gap:12px;
+  border-radius:30px; border-color:#ffffffbd;
+  background:var(--light),linear-gradient(145deg,#ffffffd9,#eaf6ffad);
+  box-shadow:var(--rim),0 20px 58px #021c3438;
+  transition:box-shadow .35s,background-color .35s;
+}
+.landing .codex-composer:focus-within {background-color:#ffffff73; box-shadow:var(--rim),0 0 0 3px #ffffff52,var(--depth)}
+.landing .codex-composer textarea.ant-input {background:transparent;color:#102a3b;padding:4px;min-height:70px}
+.landing .codex-composer textarea::placeholder {color:#455967}
+.landing .codex-composer>details {border-top:1px solid #17364924;padding:9px 4px 0;color:#173849}
+.landing .codex-composer>.ant-btn {padding-inline:18px;height:40px;font-weight:600}
+.landing .codex-composer>.ant-btn-primary:disabled {background:#375b67;color:white;opacity:.8}
+.trip-starters {
+  display:flex; gap:10px; justify-content:center;flex-wrap:wrap;
+  position:absolute; inset:calc(100% + 20px) 0 auto; padding-bottom:20px;
+}
+body .trip-starters .ant-btn-default:not(:disabled) {
+  color:white; background-color:#082636bb; background-image:linear-gradient(#ffffff24,transparent);
+  border-color:#ffffff65; box-shadow:inset 0 1px 1px #fff6,0 4px 16px #00182333;
+}
+
+/* 弹层由组件库处理进出和焦点锁。仅修改材质，避免 transform 与原有定位冲突。 */
+body :is(.ant-modal-container,.ant-modal-content,.ant-drawer-section,.ant-drawer-content,
+  .ant-popover-container,.ant-popover-inner,.ant-dropdown-menu,.ant-select-dropdown,
+  .ant-picker-panel-container,.ant-message-notice-content,.ant-notification-notice) {
+  background:linear-gradient(140deg,#ffffffee,#f1f8fff0);
+  -webkit-backdrop-filter:var(--frost); backdrop-filter:var(--frost);
+  border:1px solid #ffffffde; box-shadow:var(--rim),var(--depth); border-radius:20px;
+}
+body :is(.ant-modal-header,.ant-drawer-header,.ant-drawer-footer,.ant-picker-panel) {background:transparent}
+body :is(.ant-drawer-mask,.ant-modal-mask) {background:#061e3447;backdrop-filter:blur(5px)}
+body .ant-drawer-right :is(.ant-drawer-section,.ant-drawer-content) {border-radius:24px 0 0 24px}
+body :is(.ant-modal-body,.ant-drawer-body) {overscroll-behavior:contain}
+body :is(.ant-tabs-nav-list,.ant-segmented) {border-radius:16px;background:#dbe8ee85;padding:4px}
+body .ant-tabs-top>.ant-tabs-nav::before {border:0}
+body .ant-tabs .ant-tabs-tab {padding:8px 14px;border-radius:13px;z-index:1}
+body .ant-tabs .ant-tabs-tab+.ant-tabs-tab {margin-left:4px}
+body .ant-tabs-top>.ant-tabs-nav .ant-tabs-ink-bar {
+  height:calc(100% - 8px);bottom:4px;border-radius:13px;background:white;
+  box-shadow:var(--rim),0 2px 8px #102f4026;pointer-events:none;
+}
+body :is(.ant-segmented-thumb,.ant-segmented-item-selected) {box-shadow:var(--rim),0 2px 7px #17334521}
+body :is(.travel-layout,.ant-drawer,.ant-modal,.ant-popover) :is(select,input:not([type]),input[type=text],input[type=number],input[type=date],input[type=time],textarea):not(.ant-input,.ant-select-input,.ant-picker input,.ant-select input,.ant-input-number input,.ant-input-affix-wrapper input) {
+  max-width:100%;border:1px solid #b9cdd6;border-radius:10px;background:#ffffffd9;
+  padding:6px 9px;color:#123044;min-width:0;
+}
+body :is(button,summary,select,input,textarea,a,[tabindex]):focus-visible {outline:3px solid #08856c;outline-offset:3px}
+body :is(.travel-layout,.ant-drawer,.ant-modal,.ant-popover) button:not([class]) {
+  background:#ffffffbc;border:1px solid #cbdbe2;border-radius:12px;padding:5px 10px;cursor:pointer;
+}
+body .ant-btn {border-radius:999px}
+body .ant-btn-default:not(:disabled) {border-color:#ccdce2;background-color:#ffffffa6;box-shadow:var(--rim),0 2px 4px #112d4110}
+body .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous) {
+  background:linear-gradient(160deg,#0c906e,#006650);border-color:#057b64;
+  box-shadow:inset 0 1px 2px #ffffff80,0 4px 10px #00624830;
+}
+body :is(input,select,textarea) {accent-color:#087458}
+body summary {cursor:pointer;border-radius:8px}
+
+/* 按下立即收缩，释放弹回。独立 scale / translate 保留组件库和拖拽使用的 transform。 */
+@media (prefers-reduced-motion:no-preference) {
+  body :is(button,summary,.ant-tabs-tab,.ant-dropdown-menu-item,.ant-select-item,.ant-picker-cell-inner,
+    .ant-segmented-item,.ant-checkbox-wrapper,.ant-radio-wrapper,.ant-switch,a) {
+    transition:scale .36s var(--spring),translate .32s var(--spring),background-color .22s,
+      box-shadow .22s,border-color .22s,color .2s,opacity .2s;
+  }
+  body :is(button:not(:disabled),summary,.ant-tabs-tab,.ant-picker-cell-inner,.ant-segmented-item,
+    .ant-checkbox-wrapper,.ant-radio-wrapper,.ant-select-item,.ant-dropdown-menu-item):active {
+    scale:.965; transition-duration:85ms;
+  }
+  .travel-sidebar,.codex-topbar,.landing .codex-composer,.mobile-open,
+  body :is(.ant-tabs-tabpane-active,.ant-alert,.ant-message-notice-content) {animation:surface-in .42s var(--spring)}
+  body details[open]>:not(summary) {animation:surface-in .26s ease-out}
+  .trip-starters button {animation:surface-in .44s var(--spring) backwards}
+  .trip-starters button:nth-child(2) {animation-delay:65ms}
+  .trip-starters button:nth-child(3) {animation-delay:130ms}
+  .planning-steps [aria-current],.sidebar-plan-row.active {animation:select-in .34s var(--spring)}
+  .stage-dot.running {animation:status-ring 1.8s ease-out infinite}
+  @supports (interpolate-size:allow-keywords) {
+    details::details-content {interpolate-size:allow-keywords;block-size:0;overflow:clip;transition:block-size .28s ease,content-visibility .28s allow-discrete}
+    details[open]::details-content {block-size:auto;overflow:visible}
+  }
+}
+@media (hover:hover) and (pointer:fine) {
+  body .ant-btn-default:not(:disabled):hover,.travel-sidebar .sidebar-plan-row:hover,
+  body :is(.ant-tabs-tab,summary):hover {background-image:var(--light);background-color:#ffffff85;color:#065c50}
+  body .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):hover {
+    background-image:radial-gradient(circle at var(--shine-x,40%) var(--shine-y,20%),#ffffff35,transparent 75%),linear-gradient(155deg,#078064,#005747);
+  }
+  body .trip-starters .ant-btn-default:not(:disabled):hover {color:white;background-color:#072c39ed;border-color:white}
+  body button:not(:disabled):not(:active):hover {translate:0 -1px}
+}
+@keyframes surface-in {from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+@keyframes select-in {from{scale:.97}to{scale:1}}
+@keyframes status-ring {from{box-shadow:0 0 0 0 #10b9816b}to{box-shadow:0 0 0 9px transparent}}
+
+/* 小屏保留完整工具入口，避免浮动栏挡住输入框与系统键盘。 */
+@media(max-width:760px) {
+  .travel-layout {padding:10px;display:block}
+  .travel-layout .travel-sidebar {position:relative;top:auto;height:auto;overflow:visible;padding:10px;border-radius:22px}
+  .travel-sidebar .travel-brand {padding:0}
+  .travel-sidebar-head>.ant-btn {height:36px}
+  .travel-layout .codex-shell {padding-inline:0;min-height:auto}
+  .travel-layout .codex-topbar {margin-top:10px;padding:8px 12px}
+  .landing .codex-shell {min-height:calc(90svh - 82px);padding-bottom:90px}
+  .landing .conversation-stream .empty-state {padding:32px 0 22px}
+  .landing .empty-state h2.ant-typography {font-size:clamp(21px,6.7vw,32px)}
+  .landing .codex-composer {padding:14px;gap:10px;border-radius:24px}
+  .landing .codex-composer>.ant-btn {padding-inline:12px}
+  .trip-starters {gap:6px;top:calc(100% + 14px)}
+  .trip-starters .ant-btn {padding-inline:10px;font-size:13px;gap:4px}
+  .travel-layout .planning-steps {gap:6px 10px;font-size:12px;padding:10px}
+  .travel-layout .trip-overview.final-output-card {padding:12px}
+  .travel-layout .decision-item-card {padding:9px}
+  body .ant-drawer-right :is(.ant-drawer-section,.ant-drawer-content) {border-radius:0}
+}
+/* 不支持背景滤镜时避免未模糊的山景直接穿过控件文字。 */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .travel-layout :is(.codex-composer,.travel-sidebar,.codex-topbar,.planning-steps) {background:#eff6faf5}
+}
+@media(prefers-reduced-motion:reduce) {
+  body *,body *::before,body *::after {animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  body :is(.travel-sidebar,.codex-topbar,.codex-composer,.planning-steps,.ant-modal-container,.ant-drawer-section,.ant-popover-container,.ant-dropdown-menu,.ant-select-dropdown,.ant-picker-panel-container) {
+    background:#f8fbff!important;backdrop-filter:none!important;
+  }
+  .landing .empty-state h2.ant-typography,body .trip-starters .ant-btn-default:not(:disabled) {background:#123449;color:white;border-radius:18px;padding:8px}
+}

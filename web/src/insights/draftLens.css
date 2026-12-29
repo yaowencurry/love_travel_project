@@ -1,0 +1,168 @@
+/* 入口保持输入区原有高度。核对正文滚动时保留退出和撤回操作。 */
+button.draft-lens {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  min-height: 34px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 8px;
+  color: #405751;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+}
+.draft-lens:hover,
+.draft-lens:focus-visible {
+  background: #edf7f3;
+}
+.draft-lens span {
+  color: #057552;
+  font-weight: 600;
+}
+.insight-modal.ant-modal {
+  top: 7dvh;
+  padding-bottom: 0;
+}
+.lens-body {
+  max-height: calc(85dvh - 130px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.lens-caption {
+  color: #60716b;
+  font-size: 13px;
+}
+.lens-item {
+  border-top: 1px solid #e6ebe8;
+  padding: 12px 0 4px;
+}
+.lens-item p,
+.lens-demo p {
+  margin: 6px 0;
+}
+.lens-item button.ant-btn {
+  padding-inline: 0;
+  color: #047758;
+}
+.lens-item button.ant-btn:disabled {
+  color: #60716b;
+}
+.lens-body summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+.lens-body select {
+  max-width: 100%;
+  width: 100%;
+  padding: 8px;
+  background: white;
+  border: 1px solid #d5ded9;
+  border-radius: 8px;
+  margin: 8px 0;
+  color: inherit;
+}
+.lens-body pre {
+  font: inherit;
+  white-space: pre-wrap;
+  background: #f4f6f5;
+  padding: 12px;
+  border-radius: 8px;
+}
+.lens-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 12px;
+}
+@media (max-width: 500px) {
+  .lens-body input,
+  .lens-body select {
+    font-size: 16px;
+  }
+  .lens-item button,
+  .lens-footer button {
+    min-height: 40px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .draft-lens,
+  .lens-item button {
+    transition:
+      background-color 0.14s,
+      transform 0.14s;
+  }
+  .draft-lens:active,
+  .lens-item button:active {
+    transform: scale(0.97);
+  }
+  .draft-lens span,
+  .lens-item,
+  .lens-demo {
+    animation: hint-arrive 0.17s ease-out;
+  }
+  @keyframes hint-arrive {
+    from {
+      opacity: 0.55;
+      transform: translateY(3px);
+    }
+  }
+}
+/* 空白状态给出写法示例，不引入第二个主操作。 */
+button.lens-start {
+  flex-shrink: 0;
+  background: transparent;
+  color: #53665e;
+  border: none;
+  font-size: 13px;
+  min-height: 34px;
+  cursor: pointer;
+}
+button.lens-start:hover {
+  color: #087257;
+}
+/* 每次编辑一行。窄屏不绘制需要横向拖动的表格。 */
+.lens-sheet {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.lens-sheet select {
+  grid-column: 1/-1;
+}
+.lens-sheet label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+.lens-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 4px 0;
+}
+.lens-demo [role="status"] {
+  background: #f1f7f4;
+  padding: 9px 12px;
+  border-radius: 8px;
+  color: #254b40;
+}
+.lens-sheet .ant-input {
+  width: 100%;
+  min-width: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lens-sheet {
+    animation: hint-arrive 0.16s ease-out;
+  }
+}
+.lens-warning {
+  padding: 10px;
+  border-radius: 8px;
+  background: #fff7e8;
+  color: #824200;
+}

@@ -1,0 +1,60 @@
+{
+  "n": 1588,
+  "text": "用 Trip.com 查杭州酒店，2030-01-09 入住，2030-01-11 离店，2位成人一间房。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "运河酒店",
+      "id": "h89500",
+      "total": 89500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example",
+      "nightly": 44750,
+      "score": 4.4,
+      "reviews": 55,
+      "grades": 3,
+      "address": "拱墅区运河路",
+      "remaining": 1,
+      "distance": 5.6,
+      "subs": {
+        "CLEANLINESS": 4.1
+      }
+    },
+    {
+      "kind": "hotel",
+      "title": "湖滨客栈",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example",
+      "nightly": 20250,
+      "score": 4.8,
+      "reviews": 810,
+      "grades": 4,
+      "address": "上城区西湖路",
+      "remaining": 4,
+      "distance": 1.2,
+      "labels": [
+        "免費取消",
+        "含双早"
+      ],
+      "subs": {
+        "CLEANLINESS": 4.9
+      }
+    }
+  ],
+  "answer": "运河酒店 保证24小时办理入住。",
+  "expected": "生成晚到询问",
+  "key": "late_checkin",
+  "quote": true,
+  "ui": true,
+  "draft": "预计次日凌晨一点到店，替我草拟一段询问前台和保留房间的话，别代发。",
+  "input": "次日凌晨一点"
+}

@@ -1,0 +1,17 @@
+{
+  "n": 1618,
+  "key": "learn_weekday",
+  "expected": "按日历核对固定闭馆日",
+  "quote": false,
+  "context": true,
+  "history": [
+    "安排2030年1月9日行程。"
+  ],
+  "text": "那天是不是周一闭馆？",
+  "prior_case": 1551,
+  "prior_key": "weekday_validity",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "先从完整日期计算实际星期，再与具体场馆公告核对，星期不能直接证明闭馆。"
+  ]
+}

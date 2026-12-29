@@ -1,0 +1,276 @@
+/* 抽屉只保留一个查询主操作。长站名、长金额及系统日期控件均可在小屏收缩。 */
+.deal-sheet .ant-drawer-body {
+  padding: 18px;
+}
+.deals {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #20312a;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.deals form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.deals :is(label, small) {
+  display: block;
+  color: #53675e;
+  font-size: 13px;
+  min-width: 0;
+}
+.deals form > small,
+.deals form > button {
+  grid-column: 1/-1;
+}
+.deals :is(input, button, select) {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #d9e2df;
+  min-height: 40px;
+  border-radius: 8px;
+  font: inherit;
+  background: white;
+  color: inherit;
+}
+.deals button {
+  cursor: pointer;
+}
+.deals .deal-main {
+  background: #08785a;
+  border-color: #08785a;
+  color: white;
+}
+.deals [role="alert"] {
+  color: #9d3e18;
+}
+.deals article {
+  border-top: 1px solid #e6e9e7;
+  padding: 14px 0;
+}
+.deals article b,
+.deals article strong {
+  font-size: 16px;
+}
+.deals a {
+  display: inline-block;
+  color: #08785a;
+  text-decoration: underline;
+  padding: 7px 0;
+}
+.deals p {
+  margin: 12px 0;
+}
+@media (max-width: 360px) {
+  .deals form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .deals article,
+  .deals [role="status"] {
+    animation: deal-in 0.18s ease-out;
+  }
+  .deals button {
+    transition: background-color 0.15s ease;
+  }
+  @keyframes deal-in {
+    from {
+      opacity: 0.5;
+      transform: translateY(3px);
+    }
+  }
+}
+.deal-controls {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.deal-controls form {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.deal-choices {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.deal-choices button {
+  width: auto;
+  max-width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.deals article label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: #23362e;
+}
+.deals article input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  accent-color: #08785a;
+  flex: none;
+}
+.deal-note,
+.deal-summary {
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: #f1f7f5;
+  margin: 5px 0;
+  white-space: pre-wrap;
+}
+.deal-controls button:hover {
+  border-color: #08785a;
+}
+/* 车程对比保留地图来源，窄屏按单段换行。 */
+.deal-map {
+  margin-block: 12px;
+  padding: 10px;
+  border: 1px solid #dde6e3;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.deal-map summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 36px;
+}
+.deal-map form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 8px;
+}
+.deal-map input {
+  min-width: 0;
+  flex: auto;
+}
+.deal-map button {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  min-height: 40px;
+}
+.deal-leg span,
+.deal-leg b {
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .deal-map [role="status"]::before {
+    display: inline-block;
+    content: "";
+    width: 10px;
+    height: 10px;
+    border: 2px solid #b7dace;
+    border-top-color: #047857;
+    border-radius: 50%;
+    animation: routeWait 0.8s linear infinite;
+    margin-right: 6px;
+  }
+  @keyframes routeWait {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+}
+.deal-saved ul {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+}
+.deal-saved li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.deal-saved button {
+  white-space: normal;
+  min-height: 38px;
+  max-width: 100%;
+}
+.deal-saved li button:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.deal-saved [aria-pressed="true"] {
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+/* 长结果页的选择操作贴近拇指。保留底部留白，避免盖住末项核价链接。 */
+.deals .deal-tray {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+  background: white;
+  border-top: 1px solid #e5ebe8;
+}
+.deals .deal-saved li button:last-child,
+.deals .deal-tray button:last-child {
+  width: auto;
+  white-space: nowrap;
+  flex: none;
+}
+.deals .deal-transfer {
+  padding: 10px;
+  margin-block: 8px;
+  border: 1px solid #d4e5df;
+  border-radius: 8px;
+}
+.deals .deal-transfer button,
+.deals .deal-tray button:first-child {
+  color: #067254;
+  border-color: #10b981;
+}
+.deals:has(.deal-tray) article:last-child {
+  padding-bottom: 72px;
+}
+.deals button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.deals .deal-diff {
+  font-size: 13px;
+  border-left: 2px solid #10b981;
+  padding-left: 8px;
+}
+.deal-origin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 12px;
+}
+.deals .deal-origin button {
+  width: auto;
+}
+.deals > .deal-saved,
+.deals > .deal-profile {
+  margin-block: 6px;
+}
+.deals > button + button {
+  margin-top: 6px;
+}
+
+/* 多日航班逐日展示。每个链接独占一行，窄屏不挤压日期与操作区域。 */
+.flight-alternative {
+  margin-top: 12px;
+  border-top: 1px solid #e6e9e7;
+}
+.flight-alternative a {
+  display: block;
+  padding-block: 10px;
+}

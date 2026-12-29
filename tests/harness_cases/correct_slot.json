@@ -1,0 +1,28 @@
+{
+  "n": 1593,
+  "text": "排个下午行程。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "当天14:00至11:00参观博物馆。",
+  "expected": "调整活动起点",
+  "key": "correct_slot",
+  "quote": false,
+  "ui": true,
+  "draft": "把活动开始时间固定为14:00，重排结束时刻并保留转场时间。",
+  "input": "14:00"
+}

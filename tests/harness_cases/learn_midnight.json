@@ -1,0 +1,17 @@
+{
+  "n": 1600,
+  "key": "learn_midnight",
+  "expected": "用实际抵达日校正住宿",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查 2030-01-09 上海到杭州的列车，1位成人。"
+  ],
+  "text": "第一晚住哪？",
+  "prior_case": 1529,
+  "prior_key": "overnight_guard",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "先确认实际抵达的日历日，凌晨入住要向酒店确认是否需预订前夜。"
+  ]
+}

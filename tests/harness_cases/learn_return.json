@@ -1,0 +1,17 @@
+{
+  "n": 1610,
+  "key": "learn_return",
+  "expected": "单程之后分开估算返程",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查 2030-01-09 上海到北京的航班，1位成人。"
+  ],
+  "text": "算上返程一共多少钱？",
+  "prior_case": 1539,
+  "prior_key": "air_roundtrip",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "单程参考价只计去程一次，缺返程日期或价款时将合计标为待补。"
+  ]
+}

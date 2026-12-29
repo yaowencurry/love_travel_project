@@ -5,13 +5,18 @@ description = "FastAPI + LangGraph travel planning agent with MCP-style mock too
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115.0",
+    "maxminddb==3.3.0",
     "uvicorn[standard]>=0.30.0",
     "pydantic>=2.8.0",
     "langgraph>=0.2.60",
-    "mcp>=1.2.0",
+    # 点评适配器使用 1.x 的 structuredContent 和 isError 字段。2.x 已更名，
+    # 升级前需要先完成工具协议迁移并同时验证搜索、门店详情与酒店查价。
+    "mcp>=1.27.2,<2",
     "openai>=1.59.0",
     "python-dotenv>=1.0.1",
     "python-multipart>=0.0.9",
+    "xhshow>=0.1.9",
+    "xiaohongshu-cli>=0.6.4",
 ]
 
 [project.optional-dependencies]

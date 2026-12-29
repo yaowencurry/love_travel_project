@@ -1,0 +1,17 @@
+{
+  "n": 1609,
+  "key": "learn_airday",
+  "expected": "航班改日后重查住宿",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查 2030-01-09 上海到北京的航班，1位成人。"
+  ],
+  "text": "住宿日期能对上吗？",
+  "prior_case": 1538,
+  "prior_key": "flight_date",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "先对齐航班实际落地日与酒店入住日，错开时核实早住或晚到政策。"
+  ]
+}

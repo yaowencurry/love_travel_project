@@ -1,0 +1,17 @@
+{
+  "n": 1620,
+  "key": "learn_collision",
+  "expected": "重排后保留活动缓冲",
+  "quote": false,
+  "context": true,
+  "history": [
+    "下午安排两个景点。"
+  ],
+  "text": "改完怎么防止冲突？",
+  "prior_case": 1555,
+  "prior_key": "route_overlap",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "依次检查活动结束、跨点转场和下项开始时刻。固定时段冲突时交给用户选择。"
+  ]
+}

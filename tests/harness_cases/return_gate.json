@@ -1,0 +1,32 @@
+{
+  "n": 1516,
+  "text": "提前45分钟到站。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "我会结合这次行程的要求继续。",
+  "expected": "返程倒排约束",
+  "key": "return_gate",
+  "quote": false,
+  "context": true,
+  "history": [
+    "返程火车18:35发车。"
+  ],
+  "values": [
+    "17:50"
+  ]
+}

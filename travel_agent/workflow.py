@@ -8,7 +8,6 @@ from langgraph.graph import END, START, StateGraph
 from travel_agent.models import (
     AgentEvent,
     BudgetSummary,
-    DayPlan,
     ItineraryPlan,
     MockBooking,
     QuoteOption,
@@ -19,7 +18,7 @@ from travel_agent.models import (
     TripSession,
 )
 from travel_agent.skills import SkillRegistry
-from travel_agent.tools import TravelMockTools, choose_lowest
+from travel_agent.tools import TravelTools, choose_lowest
 
 
 class TravelState(TypedDict, total=False):
@@ -43,10 +42,10 @@ class TravelAgentWorkflow:
     def __init__(
         self,
         skills_root: Path | str = "skills",
-        tools: TravelMockTools | None = None,
+        tools: TravelTools | None = None,
     ) -> None:
         self.skills = SkillRegistry(skills_root)
-        self.tools = tools or TravelMockTools()
+        self.tools = tools or TravelTools()
         self.graph = self._build_graph()
 
     async def run(self, request: TripRequest) -> TripPlanResult:
@@ -75,7 +74,7 @@ class TravelAgentWorkflow:
         graph.add_edge("optimize_budget", "ask_user_confirmation")
         graph.add_conditional_edges(
             "ask_user_confirmation",
-            lambda state: "mock_booking" if state["request"].confirmed else "final_summary",
+            lambda state: "mock_booking" if state["request"].confirmed and state.get("selected_quotes") else "final_summary",
             {"mock_booking": "mock_booking", "final_summary": "final_summary"},
         )
         graph.add_edge("mock_booking", "final_summary")
@@ -100,22 +99,13 @@ class TravelAgentWorkflow:
 
     def _generate_itinerary(self, state: TravelState) -> TravelState:
         request = state["request"]
+        # 旧版接口没有规划模型，无法根据候选景点推断每天的活动。只返回查询状态。
         pois = self.tools.search_poi(request)
-        days = [
-            DayPlan(
-                day=day,
-                title=f"{request.destination}第 {day} 天",
-                morning=pois[(day - 1) % len(pois)],
-                afternoon=f"{request.destination}城市漫游与本地餐饮",
-                evening="酒店休整" if day < request.days else "返程准备",
-            )
-            for day in range(1, request.days + 1)
-        ]
         return {
             **state,
-            "itinerary": ItineraryPlan(destination=request.destination, days=days),
+            "itinerary": ItineraryPlan(destination=request.destination, days=[]),
             "stage": "generate_itinerary",
-            "events": self._event(state, "generate_itinerary", "已生成按天行程草案。", tool="travel_search_mcp"),
+            "events": self._event(state, "generate_itinerary", f"找到 {len(pois)} 个景点，尚无按天日程。", tool="travel_search_mcp"),
         }
 
     def _quote_transport(self, state: TravelState) -> TravelState:
@@ -123,7 +113,7 @@ class TravelAgentWorkflow:
             **state,
             "transport_options": self.tools.quote_transport(state["request"]),
             "stage": "quote_transport",
-            "events": self._event(state, "quote_transport", "已获取交通 mock 报价。", tool="travel_search_mcp"),
+            "events": self._event(state, "quote_transport", "真实交通报价 provider 未接入，未返回报价。", tool="travel_search_mcp"),
         }
 
     def _quote_hotels(self, state: TravelState) -> TravelState:
@@ -131,7 +121,7 @@ class TravelAgentWorkflow:
             **state,
             "hotel_options": self.tools.quote_hotels(state["request"]),
             "stage": "quote_hotels",
-            "events": self._event(state, "quote_hotels", "已获取酒店 mock 报价。", tool="hotel_mock_mcp"),
+            "events": self._event(state, "quote_hotels", "真实酒店报价 provider 未接入，未返回报价。", tool="hotel_quote_mcp"),
         }
 
     def _quote_attractions(self, state: TravelState) -> TravelState:
@@ -139,41 +129,42 @@ class TravelAgentWorkflow:
             **state,
             "attraction_options": self.tools.quote_attractions(state["request"]),
             "stage": "quote_attractions",
-            "events": self._event(state, "quote_attractions", "已获取门票 mock 报价。", tool="ticket_mock_mcp"),
+            "events": self._event(state, "quote_attractions", "真实门票报价 provider 未接入，未返回报价。", tool="ticket_quote_mcp"),
         }
 
     def _optimize_budget(self, state: TravelState) -> TravelState:
         selected = [
-            choose_lowest(state["transport_options"]),
-            choose_lowest(state["hotel_options"]),
-            choose_lowest(state["attraction_options"]),
+            option
+            for option in [
+                choose_lowest(state["transport_options"]),
+                choose_lowest(state["hotel_options"]),
+                choose_lowest(state["attraction_options"]),
+            ]
+            if option is not None
         ]
-        total = sum(option.price_cny for option in selected)
-        budget = state["request"].budget_cny
-        status = "within_budget" if total <= budget else "over_budget"
         return {
             **state,
             "selected_quotes": selected,
-            "budget": BudgetSummary(
-                total_cny=total,
-                budget_cny=budget,
-                status=status,
-                savings_hint=None if status == "within_budget" else "预算偏低，建议减少天数、提高预算或改选更低价交通/酒店。",
-            ),
+            "budget": BudgetSummary.from_quotes(selected, state["request"].budget_cny),
             "stage": "optimize_budget",
-            "events": self._event(state, "optimize_budget", "已选择低价组合并计算预算。"),
+            "events": self._event(state, "optimize_budget", "已基于真实报价计算预算；无真实报价时不做价格推断。"),
         }
 
     def _ask_user_confirmation(self, state: TravelState) -> TravelState:
         confirmed = state["request"].confirmed
+        has_real_quotes = bool(state.get("selected_quotes"))
         return {
             **state,
-            "requires_confirmation": not confirmed,
-            "stage": "awaiting_confirmation" if not confirmed else "mock_booking",
+            "requires_confirmation": not confirmed or not has_real_quotes,
+            "stage": "awaiting_confirmation" if not confirmed or not has_real_quotes else "mock_booking",
             "events": self._event(
                 state,
                 "ask_user_confirmation",
-                "等待用户确认后才允许模拟下单。" if not confirmed else "用户已确认，准备生成模拟订单。",
+                "等待用户确认后才允许模拟下单。"
+                if not confirmed
+                else "没有真实报价，不能生成模拟订单。"
+                if not has_real_quotes
+                else "用户已确认，准备生成模拟订单。",
             ),
         }
 
@@ -196,6 +187,9 @@ class TravelAgentWorkflow:
         if bookings:
             summary = f"行程已完成模拟闭环，总预算 {budget.total_cny} 元，已生成 {len(bookings)} 个 mock 订单。"
             stage: Stage = "completed"
+        elif not state.get("selected_quotes"):
+            summary = "尚未生成日程，未接入真实报价，费用待核实，未生成模拟订单。"
+            stage = "awaiting_confirmation"
         elif budget.status == "over_budget":
             summary = f"方案已生成但预算超出：预计 {budget.total_cny} 元，高于预算 {budget.budget_cny} 元；需要用户调整或确认。"
             stage = "awaiting_confirmation"

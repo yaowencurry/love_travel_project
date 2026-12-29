@@ -1,0 +1,17 @@
+{
+  "n": 1607,
+  "key": "learn_stop",
+  "expected": "排除误标直飞的航班",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查 2030-01-09 上海到北京的航班，1位成人。"
+  ],
+  "text": "还有直飞的吗？",
+  "prior_case": 1536,
+  "prior_key": "nonstop_guard",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "只把已明确无中转的航班列为候选，是否经停另核，不混同两个概念。"
+  ]
+}

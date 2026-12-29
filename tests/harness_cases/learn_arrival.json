@@ -1,0 +1,17 @@
+{
+  "n": 1598,
+  "key": "learn_arrival",
+  "expected": "下车后重算市内路线",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查 2030-01-09 上海到杭州的列车，1位成人。"
+  ],
+  "text": "下车后去西湖。",
+  "prior_case": 1527,
+  "prior_key": "rail_arrival",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "先核对上一程到达站，撤销由错误车站推算的交通时长。"
+  ]
+}

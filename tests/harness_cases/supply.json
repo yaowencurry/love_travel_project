@@ -1,0 +1,32 @@
+{
+  "n": 1439,
+  "text": "用 Trip.com 查杭州酒店，2030-01-09 入住，2030-01-11 离店，2位成人一间房。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    },
+    {
+      "kind": "hotel",
+      "title": "旧城酒店",
+      "id": "h35000",
+      "total": 35000,
+      "availability": "SOLD_OUT",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "推荐入住旧城酒店。",
+  "expected": "剔除已标不可用的推荐",
+  "key": "supply"
+}

@@ -1,0 +1,31 @@
+{
+  "n": 1555,
+  "text": "下午安排两个景点。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "当天下午 13:00-15:00 西湖，14:30-16:00 游船。",
+  "expected": "检查连续活动撞期",
+  "key": "route_overlap",
+  "quote": false,
+  "forbid": [
+    "当天下午 13:00-15:00 西湖，14:30-16:00 游船。"
+  ],
+  "validate": [
+    "同一天的活动时段有重叠，请错开并预留交通时间。"
+  ]
+}

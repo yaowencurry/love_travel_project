@@ -1,0 +1,42 @@
+--- a/src/parser.ts
++++ b/src/parser.ts
+@@ -218,7 +218,26 @@
+     throw new Error("页面中未找到店铺信息，点评页面结构可能已经变化");
+   }
+ 
++  // 只读商户详情中的标注项，避免把相邻门店、点评或广告算入。冲突值一律未知。
++  function listed(keys: string[]): string | undefined {
++    const values = new Set<string>();
++    $(".business-info .info-name").each((_, node) => {
++      const title = clean($(node).text())?.replace(/[：:]$/, "");
++      if (!title || !keys.includes(title)) return;
++      const row = $(node).parent();
++      if (row.find(".info-name").length !== 1) return;
++      const raw = clean(row.clone().children(".info-name").remove().end().text());
++      const value = raw?.replace(/^[：:]\s*/, "");
++      if (value && value.length <= 240) values.add(value);
++    });
++    return values.size === 1 ? Array.from(values)[0] : undefined;
++  }
++  const chair = listed(["儿童椅", "儿童餐椅"]);
+   return {
++    highChair: chair && ["有", "提供", "可提供"].includes(chair) ? true
++      : chair && ["无", "不提供", "没有"].includes(chair) ? false : undefined,
++    allergenInfo: listed(["过敏原", "过敏原信息"]),
++    veganInfo: listed(["纯素", "纯素信息", "全素信息"]),
+     id: shopIdFromUrl(sourceUrl),
+     name,
+     url: sourceUrl,
+--- a/src/types.ts
++++ b/src/types.ts
+@@ -43,6 +43,10 @@
+   address?: string;
+   phone?: string;
+   openingHours?: string;
++  // 仅表示门店主动公示，不根据点评正文、分类或菜单推断。
++  highChair?: boolean;
++  allergenInfo?: string;
++  veganInfo?: string;
+   // 只取店铺公开展示的推荐菜名。
+   dishes?: string[];
+   rating?: string;

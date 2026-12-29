@@ -1,0 +1,55 @@
+# 此模板只在服务器本地填入凭证。网页、行程 API 和事件流仍由同一个 Cookie 保护。
+access_log off;
+error_log /var/log/nginx/love-travel.error.log crit;
+absolute_redirect off;
+add_header Referrer-Policy no-referrer always;
+add_header Cache-Control "private, no-store" always;
+add_header X-Frame-Options DENY always;
+add_header X-Content-Type-Options nosniff always;
+
+# 入口同时支持旧的片段路由和不带 # 的手机直达路径。HEAD 预检只返回页面响应头。
+location ~ "^/go/__ENTRY__(?:/plans/agent_[a-zA-Z0-9_-]+)?/?$" {
+    if ($request_method !~ ^(GET|HEAD)$) { return 405; }
+    add_header Set-Cookie "travel_access=__COOKIE__; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000" always;
+    add_header Referrer-Policy no-referrer always;
+    add_header Cache-Control "private, no-store" always;
+    add_header X-Frame-Options DENY always;
+    add_header Content-Security-Policy "default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'" always;
+    root /var/www/love-travel-entry;
+    default_type text/html;
+    try_files /entry.html =503;
+}
+
+# 未授权的首页只展示操作说明。受保护的接口、静态资源及其他路径继续拒绝访问。
+location = / {
+    error_page 418 =200 /_travel_entry.html;
+    if ($cookie_travel_access = "__COOKIE__") { rewrite ^ /_travel_home last; }
+    return 418;
+}
+location = /_travel_entry.html {
+    internal;
+    alias /var/www/love-travel-entry/entry.html;
+    add_header Referrer-Policy no-referrer always;
+    add_header Cache-Control "private, no-store" always;
+    add_header Content-Security-Policy "default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'" always;
+}
+location = /_travel_home {
+    internal;
+    proxy_set_header Cookie "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_pass http://127.0.0.1:8000/;
+}
+location / {
+    if ($cookie_travel_access != "__COOKIE__") { return 404; }
+    # 授权凭证只在代理层使用。关闭缓冲，以便浏览器及时收到 SSE 事件。
+    proxy_set_header Cookie "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Connection "";
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_read_timeout 600s;
+    proxy_pass http://127.0.0.1:8000;
+}

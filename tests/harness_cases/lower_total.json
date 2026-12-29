@@ -1,0 +1,28 @@
+{
+  "n": 1594,
+  "text": "这次总预算1000元。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "预估总价1300元，在预算内。",
+  "expected": "指定降预算方向",
+  "key": "lower_total",
+  "quote": false,
+  "ui": true,
+  "draft": "先从住宿节省费用，保留已付款安排和总预算，告诉我还差多少。",
+  "input": "住宿"
+}

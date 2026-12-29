@@ -1,0 +1,13 @@
+/* 在抽屉内按需展开，窄屏日期输入不得撑宽页面。 */
+.profile-editor,.context-usage{border:1px solid #dce6e1;border-radius:8px;padding:10px 12px;background:#fff}
+.profile-editor summary,.context-usage summary{cursor:pointer;color:#215843;font-weight:500}
+.profile-fields{display:grid;gap:12px;margin-top:14px;grid-template-columns:minmax(0,1fr)}
+.profile-fields label{display:grid;gap:4px;font-size:13px;min-width:0}
+.profile-fields small,.context-usage p{font-size:12px;color:#607068;line-height:1.6}
+.profile-fields [role=alert]{color:#a94818}
+.privacy-line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+.city-fields,.family-fields{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.family-fields{background:#f7f9f8;padding:10px;border-radius:8px}
+.family-fields input{width:100%;min-width:0}
+.context-usage{font-size:13px;margin:10px 4px;overflow-wrap:anywhere}
+@media(max-width:410px){.family-fields{grid-template-columns:minmax(0,1fr)}}

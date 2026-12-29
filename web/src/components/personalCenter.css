@@ -1,0 +1,52 @@
+/* 独立页面的侧栏和正文分别滚动，聊天及相应事件订阅保持原位。 */
+.thread-app .personal-entry{flex:none}
+.thread-app:not(.landing) .personal-entry{margin-inline-start:auto}
+.settings-page{position:fixed;inset:0;display:grid;grid-template-columns:244px minmax(0,1fr);background:white;color:#202421;z-index:950;font-size:14px;line-height:1.6}
+.settings-page aside{padding:18px 14px;background:#f8f9f8;border-right:1px solid #e8ebe9;overflow:auto}
+.settings-page h1{font-size:16px;margin:32px 12px 16px}
+.settings-page nav{display:grid;gap:4px}
+.settings-page nav button{border:0;background:none;padding:11px 12px;color:#454d48;display:flex;align-items:center;gap:10px;font:inherit;border-radius:8px;cursor:pointer}
+.settings-page nav button:hover{background:#eff1ef}
+.settings-page nav [aria-current=page]{background:#e8edea;color:#14281d;font-weight:600}
+.settings-body{overflow:auto;overscroll-behavior:contain;min-width:0;min-height:0}
+.settings-column{max-width:650px;padding:50px 32px 80px;margin:auto;overflow-wrap:anywhere}
+.settings-column h2{font-size:22px;margin:0 0 16px;letter-spacing:.02em}
+.settings-column>p,.settings-column .model-key-form p{color:#606862;margin:0 0 20px}
+.settings-page .profile-editor{padding:0;border:none}
+.settings-column .profile-fields{gap:17px}
+.settings-column .profile-fields strong,.settings-column .model-key-form strong{font-size:15px;padding-top:22px;border-top:1px solid #e9ece9}
+.settings-page .privacy-line,.settings-page .profile-fields label{font-size:14px}
+.settings-page .profile-fields>.ant-btn-primary{justify-self:end;height:38px}
+.settings-page .ant-input-affix-wrapper{min-height:38px}
+.settings-page .profile-picker{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-block:1px solid #e9ece9}
+.profile-picker select{border:1px solid #dae1dd;padding:8px;border-radius:7px;background:#fff;color:inherit;max-width:65%;font:inherit}
+.settings-page .saved-state{color:#087654}
+@media(max-width:760px){
+ .thread-app:not(.landing) .personal-entry>span:last-child{display:none}
+ .settings-page{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .settings-page aside{padding:10px 12px 0;border:0;border-bottom:1px solid #e7ebe8;background:white}
+ .settings-page h1{display:inline-block;margin:0 0 0 10px;font-size:15px}
+ .settings-page nav{display:flex;margin-top:8px;gap:0}
+ .settings-page nav button{justify-content:center;flex:1;padding:9px 0 12px;font-size:14px;gap:0;border-radius:0;border-bottom:2px solid transparent}
+ .settings-page nav button .anticon{display:none}
+ .settings-page nav [aria-current=page]{background:none;color:#047857;border-color:#10b981}
+ .settings-column{padding:24px 18px 60px}
+ .settings-column h2{font-size:19px}
+}
+.origin-menu{position:relative;margin-inline-start:auto;display:flex;align-items:center;min-width:0}
+.origin-menu .ant-btn{min-width:0}
+.origin-menu .ant-btn>span:last-child{overflow:hidden;text-overflow:ellipsis;max-width:11em}
+.origin-menu a{font-size:11px;white-space:nowrap;color:#64736c;text-decoration:underline}
+@media(max-width:760px){.origin-menu .ant-btn>span:last-child{max-width:6em}}
+
+.settings-column h2:focus{outline:none}
+.model-key-form [role=alert]{color:#ad351d}
+/* 扫码区按内容展开，窄屏保留每个操作的触控宽度。 */
+.source-account{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;border-top:1px solid #e9ece9;padding:20px 0}
+.source-account strong,.source-account span[role=status]{display:block}
+.source-account span[role=status]{color:#606862;font-size:13px;margin-top:3px}
+.source-account img{grid-column:1/-1;justify-self:center;width:min(228px,100%);image-rendering:pixelated}
+.source-account button{min-height:38px}
+@media(max-width:360px){.settings-page nav button{font-size:13px}}
+/* 慢网时手动刷新只读状态，保持取消操作的位置不变。 */
+.source-account .ant-btn-link{grid-column:1/-1;justify-self:start;padding-inline:0}

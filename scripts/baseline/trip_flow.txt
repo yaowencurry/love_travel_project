@@ -1,0 +1,6 @@
+tests/test_destination_discovery.py
+tests/test_route_research.py
+tests/test_meal_planning.py
+tests/test_trip_choices.py
+tests/test_meal_routes.py
+tests/test_trip_flow_eval.py

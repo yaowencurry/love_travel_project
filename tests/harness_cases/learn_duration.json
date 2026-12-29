@@ -1,0 +1,17 @@
+{
+  "n": 1603,
+  "key": "learn_duration",
+  "expected": "复算途中能用的时间",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查 2030-01-09 上海到杭州的列车，1位成人。"
+  ],
+  "text": "路上能安排什么？",
+  "prior_case": 1532,
+  "prior_key": "duration_guard",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "以已核实总时长为上限，扣除换乘和上下车时间后再安排途中活动。"
+  ]
+}

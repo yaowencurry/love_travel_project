@@ -1,0 +1,32 @@
+{
+  "n": 1497,
+  "text": "继续看看怎么安排。",
+  "intent": {
+    "kind": "hotel",
+    "destination": "杭州",
+    "start": "2030-01-09",
+    "end": "2030-01-11",
+    "adults": 2
+  },
+  "offers": [
+    {
+      "kind": "hotel",
+      "title": "合成酒店",
+      "id": "h40500",
+      "total": 40500,
+      "availability": "AVAILABLE",
+      "link": "https://www.trip.com/hotels/example"
+    }
+  ],
+  "answer": "我会结合这次行程的要求继续。",
+  "expected": "检索限制已沿用",
+  "key": "offline_lock",
+  "quote": false,
+  "context": true,
+  "history": [
+    "杭州行程全程不要联网。"
+  ],
+  "values": [
+    "离线"
+  ]
+}

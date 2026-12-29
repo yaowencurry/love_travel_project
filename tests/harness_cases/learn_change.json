@@ -1,0 +1,17 @@
+{
+  "n": 1602,
+  "key": "learn_change",
+  "expected": "换乘不足时保留直达备选",
+  "quote": false,
+  "context": true,
+  "history": [
+    "用 Trip.com 查 2030-01-09 上海到杭州的列车，1位成人。"
+  ],
+  "text": "中转换乘怕来不及。",
+  "prior_case": 1531,
+  "prior_key": "switch_guard",
+  "answer": "我会结合上次核对的结论继续处理。",
+  "values": [
+    "把不同车站之间的转场单列；换乘余量没有依据时保留直达备选。"
+  ]
+}
