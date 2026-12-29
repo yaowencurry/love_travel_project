@@ -39,6 +39,7 @@ description: 在旅行手记仓库执行每日 Agent 评测、续跑中断批次
 - 酒店位置补查 H07–H10 按[独立说明](../../../scripts/baseline/README.md#酒店位置与报价补查)离线验证。高德有门店不算取得报价，按平台限制、预算和硬条件复核是否允许显示地点。
 - [酒店比价 H11–H16](../../../scripts/baseline/README.md#双平台酒店比价-h11h16) 独立离线回归。复核双来源授权、整段金额与币种、房型人数、距离冲突和失败降级。列表价不证明儿童可同住，不计入固定百题。
 - [酒店追问授权重试 H17](../../../scripts/baseline/README.md#酒店追问授权重试-h17) 独立检查动作或证据缺失时的单次纠正，不得自动授权。
+- [酒店人民币展示 H18–H20](../../../scripts/baseline/README.md#酒店人民币展示-h18h20) 复核同日换算、原币、价差与汇率不可用时的提示。
 - [首页预览 PVR01–PVR04](../../../scripts/baseline/README.md#首页预览-pvr01pvr04) 独立回归。记录首次响应与手动重试，核实预算、雨备和示例，不得自动创建行程。
 
 - 亲子酒店追问 H01–H06 使用[独立离线入口](../../../scripts/baseline/README.md#亲子酒店追问离线回归)。核实日期、成人数、儿童年龄和地点，区分工具未开放、超时、周边无可核实候选、已报价和已核实同住。不得把模拟库存计入正式结果。
@@ -58,3 +59,57 @@ description: 在旅行手记仓库执行每日 Agent 评测、续跑中断批次
 新批次检查 `frozen/manifest.json` 和日期预警。日报列出排队、首次答复、整场和复核剩余时间的样本数及 P95，区分规则执行和实际纠正。E03 要求正式结果、原日期和打开行程入口都保留。真人、费用与事实核查缺证据时写未知。
 
 完整批次只读运行 `.venv/bin/python -B -m scripts.baseline.audit "${TRAVEL_EVAL_BATCH:?}"`。逐项对照[专项评分](../../../docs/评测专项回归.md)的 R01–R22。原始分、正式结果保留、澄清等待、改排内容和渠道可用性分列，不能用关键词或新事件代替内容核验。旧批缺指标写未知。专项不自动追加付费任务。
+
+- [酒店优惠与住客反馈 H21–H26](../../../scripts/baseline/README.md#酒店优惠与住客反馈-h21h26) 运行独立离线回归，人工核对折扣和含早条件、门店及评价来源、儿童费用与套餐互斥。历史活动和住客反馈不算本次成交证据。
+
+- H27 追加首轮明确亲子人数和年龄后再问酒店价格，核验按成人和儿童分别查价，不重复提问。与 H21–H25 同命令。
+
+- [跨目的地酒店检索 H28–H32](../../../scripts/baseline/README.md#跨目的地酒店检索-h28h32) 增加新门店、歧义定位、目录回退和跨会话来源校验。H23、H25、H26 改用动态门店，分开记录正文和评分，不能把搜索摘要当成成交证据。
+
+- H33 追加按价格排序的跨门店评价和优惠归属检查，与 H28–H32 同入口运行。
+
+- H34 在酒店检索回归中核对公开评价短时缓存按门店隔离、过期重新检索，房价必须取最新响应。
+
+- H35–H37 沿用酒店检索测试入口，核查市中心与地标、慢目录并行核价、旧禁令与明确恢复。先核对再问价要分别回读两轮渠道许可和执行事件。
+
+- H38–H39 核对分开保存的城市与地标精确合并，以及编号页的链接唯一性、同店校验与参数隔离。
+
+## 12 月 29 日失败题回归
+
+先运行 `.venv/bin/python -B -m pytest -q tests/test_december_repair.py` 检查 P0-10～18。完整批次另用 `.venv/bin/python -B -m scripts.baseline.intent_delivery "${TRAVEL_EVAL_BATCH:?}"` 只读检查 45 次改排，分列交通分项、M11 咨询和新交付，不覆盖 v1。人工核对 M05 双程、M15 第二天禁去、P08 不搬酒店、A08 站名、X04 跨日、Q04 同房和 Q07～09 点评状态。定向复测保留首次失败，额外真实调用须单独授权。
+
+## 六项扩展复核 S01～S12
+
+运行 `.venv/bin/python -B -m pytest -q tests/test_six_directions.py`，按手册同时检查 intent_delivery 的原结构与活动结果。查看 M05 去返程、M10 取消、M15 指定日，P07 和 P17 时间证据，跨轮预算与权限，首答、整场及纠错耗时。网关拒绝输出结构须立即停发，保留原错误，不自动付费补测。额外五轮场景与 v1 分开记录。
+
+## 改排速度 R01～R05
+
+运行 `.venv/bin/python -B -m pytest -q tests/test_revision_latency.py`。按手册单列第二轮到终态用时、是否交付、生成和审核次数。M02、M08 同时报 v1 和交通分项口径，M05 检查真实去返程，禁止把本地反例或定向单次结果计入正式百题。
+
+## 云南春节继续规划 YN01–YN02
+
+运行 `.venv/bin/python -B -m pytest -q tests/test_yunnan_continuation.py`。按手册核对改期后的七天、刷新后继续、咨询边界和重排次数。未审核通过的商户不得出现，重复确认属于失败，安全停止不算交付。独立扩展不影响 v1。
+
+## 目的地选择 DS01–DS10
+
+按[脚本说明](../../../scripts/baseline/README.md#目的地选择与行程落点-ds01ds10)用 `.venv/bin/python -B -m pytest -q tests/test_destination_discovery.py` 离线复核。范围未定要比较并等待，明确目的地和授权代选不重复询问。空日程、路过和备选不能算实际游览。单独报告选址及选择后页面结果，不并入 v1，不自动发起真实模型调用。
+
+## 行程吃住与门票 RS01–RS12
+
+运行 `.venv/bin/python -B -m pytest -q tests/test_route_research.py`。按脚本说明复核授权隔离、同城门店、实际游览日、儿童条件和报价缺失。页面核对来源、价格单位和刷新结果，参考价不得自动计入支出或生成订单。独立扩展不并入 v1，不自动调用真实模型或查价。
+
+## 逐日午晚餐 MR01–MR15
+
+用 `.venv/bin/python -B -m pytest -q tests/test_meal_planning.py tests/test_route_research.py` 离线检查。按手册核对逐日餐次、点评来源、餐前后游览点、候选住宿距离、跨餐换店、景区所属市县、场馆坐标、餐内差价、午休后晚餐与返程边界。按实际用餐次数报告，不把同城候选或缺少证据的门店计入覆盖。不并入 v1，不自动发起真实查价。
+
+## 全程去重与门票 RD01–RD07
+
+执行 `.venv/bin/python -B -m pytest -q tests/test_trip_choices.py tests/test_meal_planning.py tests/test_route_research.py`。MR11 改为全程门店零重复。按手册检查餐次覆盖、主地址、适用票种、购买条件和失败降级。原缺失景点与新生成路线分开核验，独立扩展不改 v1，不自动发起查价。
+
+## 自驾分餐 DR01–DR13
+
+执行 `.venv/bin/python -B -m pytest -q tests/test_meal_routes.py tests/test_meal_planning.py tests/test_trip_choices.py tests/test_route_research.py`。按脚本说明核到店车程、绕行、返店和返程、场馆别名、乡村门牌、限流恢复与缺段边界。原路线复核与全新页面回放分开报告，未核实不可标顺路。离线扩展不并入 v1，不自动调用真实模型或地图。
+
+## 选址到交付的多轮回归 TF01–TF10
+
+涉及选址、吃住票务或驾车分餐的改动，执行 `.venv/bin/python -B -m pytest -q @scripts/baseline/trip_flow.txt`。该清单合并 DS、RS、MR、RD、DR 与 TF。按 scripts/baseline/README.md 的 TF 表逐题核对。TF01–TF04 核对选址前后授权、家庭询价、票种、每餐绕行和跨餐去重，TF05–TF08 验证缺路段与单渠道超时，TF09–TF10 区分记账、手动换点和对话改排。保留首次失败，按编号和参数化运行条数分别记录。模型与外部证据均模拟，真实回放另行核对每段路程和商户凭据，不固定商户或价格。独立离线回归不触发真实调用，不计入 v1 或 E01–E10。
