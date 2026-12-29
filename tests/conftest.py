@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import os
+from unittest.mock import AsyncMock
+
+import pytest
 
 # 普通单测不访问真实比价服务。新来源用例按需启用并替换传输层。
 os.environ["TRAVEL_TRIVAGO_ENABLED"] = "0"
@@ -17,3 +20,14 @@ for key in (
     "MEDIA_CRAWLER_XHS_ROOT",
 ):
     os.environ.setdefault(key, "")
+
+
+@pytest.fixture(autouse=True)
+def offline_exchange_rate(monkeypatch):
+    """隔离全局汇率服务。普通报价测试不应因当天汇率或外网可达性改变正文。
+
+    验证换算的用例可以显式注入固定汇率。独立创建的 RateCache 仍走对应测试的模拟传输。
+    """
+    from travel_agent.deals.hotel_fx import rates
+
+    monkeypatch.setattr(rates, "current", AsyncMock(return_value=None))

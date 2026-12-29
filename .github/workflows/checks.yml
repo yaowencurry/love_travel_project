@@ -37,7 +37,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-      - run: npm ci
+      # 锁定文件可能记录开发机的内网镜像。公共运行器统一从 npm 获取相同版本，
+      # 保留 npm ci 的完整性校验，不改写依赖版本或开发机配置。
+      - run: npm ci --registry=https://registry.npmjs.org --replace-registry-host=always --no-audit --no-fund
       - run: npm test
       - run: npm run typecheck
       - run: npm run build -- --outDir "$RUNNER_TEMP/web/dist"
