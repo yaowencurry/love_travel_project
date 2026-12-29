@@ -12,39 +12,39 @@
   width:100%;text-align:left;align-items:start;display:grid;grid-template-columns:18px minmax(0,1fr) 12px;
   gap:10px;padding:12px 10px;border-radius:8px;font-size:14px;line-height:1.6;overflow-wrap:anywhere
 }
-.artifact-list .anticon,.trip-sheet .trip-slot>.anticon{margin-top:4px;color:#727c76}
+.artifact-list .anticon,.trip-sheet .trip-slot>.anticon{margin-top:4px;color:var(--soft)}
 .artifact-list button>.anticon:last-child{font-size:11px}
 .artifact-list strong{font-weight:500}
-.artifact-list small,.trip-sheet small,.artifact-list p{display:block;color:#646f69;font-size:12px;line-height:1.6;margin-top:3px}
+.artifact-list small,.trip-sheet small,.artifact-list p{display:block;color:var(--soft);font-size:12px;line-height:1.6;margin-top:3px}
 .artifact-list p{padding:10px}
 .artifact-records,.artifact-drawer .ant-list-item{overflow-wrap:anywhere}
-.artifact-records>div{border-bottom:1px solid #eceeec;padding:12px 0}
-.artifact-records p{color:#5a635e}
-.artifact-list button:hover,.trip-sheet button:hover{background:#f4f7f5}
-.trip-sheet button:disabled{cursor:wait;color:#737b76}
+.artifact-records>div{border-bottom:1px solid var(--edge);padding:12px 0}
+.artifact-records p{color:var(--secondary)}
+.artifact-list button:hover,.trip-sheet button:hover{background:var(--bg)}
+.trip-sheet button:disabled{cursor:wait;color:var(--soft)}
 /* 日序仅横向滚动，避免长行程撑开对话。全卡只有时段入口可以触发修改。 */
-.thread-app .trip-sheet{margin:24px 0 8px;border:1px solid #dfe5e1;border-radius:10px;box-shadow:0 2px 6px #1c442408;overflow-wrap:anywhere;min-width:0;background:#fff}
+.thread-app .trip-sheet{margin:24px 0 8px;border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 2px 6px var(--shadow);overflow-wrap:anywhere;min-width:0;background:var(--panel)}
 .trip-sheet>header,.trip-sheet>footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:18px 20px 10px}
 .trip-sheet h2,.trip-sheet h3{margin:0;font-weight:600;font-size:17px;line-height:1.6}
 .trip-sheet header button,.trip-sheet a{color:var(--action);font-size:13px;white-space:nowrap}
 .trip-sheet header button{padding:8px;border-radius:6px}
 .trip-sheet nav{display:flex;overflow:auto;padding:0 14px;gap:4px;border-bottom:1px solid var(--edge)}
-.trip-sheet nav button{padding:10px 12px;white-space:nowrap;min-height:44px;border-bottom:2px solid transparent;font-size:14px;color:#656e69}
+.trip-sheet nav button{padding:10px 12px;white-space:nowrap;min-height:44px;border-bottom:2px solid transparent;font-size:14px;color:var(--soft)}
 .trip-sheet nav button span{font-size:12px;margin-left:3px}
-.trip-sheet nav button[aria-pressed=true]{border-color:#10b981;color:var(--action);font-weight:600}
+.trip-sheet nav button[aria-pressed=true]{border-color:var(--action);color:var(--action);font-weight:600}
 .trip-sheet-body{padding:16px 12px 6px}
 .trip-sheet h3{font-size:15px;margin:0 8px 8px}
-.trip-forecast{margin:6px 8px 12px;font-size:13px;color:#52645b;line-height:1.65}
+.trip-forecast{margin:6px 8px 12px;font-size:13px;color:var(--secondary);line-height:1.65}
 .trip-sheet .trip-slot{grid-template-columns:minmax(86px,21%) minmax(0,1fr) 16px;padding:14px 8px;line-height:1.75}
-.trip-sheet .trip-slot+.trip-slot{border-top:1px solid #f0f1f0}
+.trip-sheet .trip-slot+.trip-slot{border-top:1px solid var(--edge)}
 .trip-guide{border-top:1px solid var(--edge)}
 .trip-guide-list{display:grid;gap:7px}
 .trip-guide-line{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px}
-.trip-guide-line>span:first-child,.trip-guide-line em{color:#617169;font-size:13px;font-style:normal;line-height:1.85}
+.trip-guide-line>span:first-child,.trip-guide-line em{color:var(--soft);font-size:13px;font-style:normal;line-height:1.85}
 .trip-guide-line>span:first-child{min-width:2em}
 .trip-guide .trip-slot>.anticon{font-size:12px;margin-top:6px}
 .trip-meal-detail{overflow-wrap:anywhere;line-height:1.7}
-.trip-meal-detail+.trip-meal-detail{margin-top:18px;border-top:1px solid #e7eae8;padding-top:18px}
+.trip-meal-detail+.trip-meal-detail{margin-top:18px;border-top:1px solid var(--edge);padding-top:18px}
 .trip-meal-detail p{margin:6px 0}
 .trip-sheet>footer{padding:13px 20px;font-size:12px;color:var(--soft);border-top:1px solid var(--edge)}
 @media(max-width:540px){
@@ -61,15 +61,15 @@
 }
 
 /* 仅在选择目的地时展示。价格平台的授权单独勾选，不挤占输入框和提交按钮。 */
-.trip-research-options{display:grid;gap:4px;font-size:13px;line-height:1.5;color:#42554d}
+.trip-research-options{display:grid;gap:4px;font-size:13px;line-height:1.5;color:var(--secondary)}
 .trip-research-options label{display:flex;align-items:flex-start;gap:7px;cursor:pointer;padding:5px 0}
-.trip-research-options input{margin:3px 0 0;accent-color:#047857;flex:none}
-.route-references{padding:10px 8px;display:grid;gap:16px;border-top:1px solid #eee;overflow-wrap:anywhere}
-.route-references p,.route-references small{font-size:13px;line-height:1.6;color:#52665d;margin:4px 0}
-.route-reference{display:grid;gap:3px;margin-top:10px;padding-left:10px;border-left:2px solid #cde6da;line-height:1.6}
+.trip-research-options input{margin:3px 0 0;accent-color:var(--action);flex:none}
+.route-references{padding:10px 8px;display:grid;gap:16px;border-top:1px solid var(--edge);overflow-wrap:anywhere}
+.route-references p,.route-references small{font-size:13px;line-height:1.6;color:var(--secondary);margin:4px 0}
+.route-reference{display:grid;gap:3px;margin-top:10px;padding-left:10px;border-left:2px solid var(--line-strong);line-height:1.6}
 .route-reference b{font-weight:550}
 /* 区分同一天的两餐，单店保持紧凑，窄屏下允许长酒店名和地址换行。 */
-.route-meals section{margin-top:12px;padding-top:10px;border-top:1px solid #eee}
-.route-meals section>strong{color:#047857;font-size:15px}
+.route-meals section{margin-top:12px;padding-top:10px;border-top:1px solid var(--edge)}
+.route-meals section>strong{color:var(--action);font-size:15px}
 .route-meals .route-reference{font-size:14px}
-.route-reference a{color:#047857;width:fit-content;font-size:13px;padding:4px 0}
+.route-reference a{color:var(--action);width:fit-content;font-size:13px;padding:4px 0}

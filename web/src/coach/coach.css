@@ -6,7 +6,7 @@
   flex-shrink: 0;
 }
 .coach {
-  color: #21372e;
+  color: var(--ink);
   line-height: 1.65;
   overflow-wrap: anywhere;
   display: grid;
@@ -15,7 +15,7 @@
 }
 .coach p,
 .coach small {
-  color: #586963;
+  color: var(--secondary);
   margin: 0;
 }
 .coach-current {
@@ -25,20 +25,20 @@
   width: 100%;
   padding: 9px;
   border-radius: 8px;
-  background: #fff;
-  border: 1px solid #d9e4df;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
 }
 .coach-list button,
 .coach-sample {
   border: none;
-  border-bottom: 1px solid #e9efed;
+  border-bottom: 1px solid var(--edge);
   min-height: 44px;
   white-space: normal;
   text-align: left;
   display: block;
   width: 100%;
   padding: 10px 6px;
-  background: #fff;
+  background: var(--panel);
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -58,12 +58,12 @@
 }
 .coach-sample {
   font-size: 13px;
-  color: #096a51;
+  color: var(--action);
 }
 .coach-list button:hover,
 .coach-sample:hover,
 .coach-notice {
-  background: #eff9f4;
+  background: var(--agent-green-soft);
 }
 .coach-notice,
 .coach [role="alert"] {
@@ -72,8 +72,8 @@
   white-space: pre-wrap;
 }
 .coach [role="alert"] {
-  color: #8f351a;
-  background: #fff7ef;
+  color: var(--danger);
+  background: var(--warning-bg);
 }
 .coach-saved summary {
   cursor: pointer;

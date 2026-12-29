@@ -1,0 +1,102 @@
+/* 定义在 html 上，个人中心、抽屉、弹窗和原生 dialog 都能继承。
+   页面底色 --canvas 和浏览器 color-scheme 在 index.html 提前生效。 */
+:root {
+  --rail: #f7f8f7;
+  --panel: #fff;
+  --bg: #f5f8f6;
+  --hover: #eff1ef;
+  --active: #e9ebe9;
+  --bubble: #f2f4f2;
+  --ink: #232625;
+  --secondary: #515b55;
+  --soft: #606963;
+  --subtle: #747e78;
+  --edge: #e6e9e7;
+  --line-strong: #d7dfda;
+  --focus-edge: #839c90;
+  --backdrop: #142d27;
+  --shadow: #132d200a;
+  --shadow-strong: #132d201a;
+
+  /* 文字、实底按钮、选择背景分开取色。避免夜间浅绿链接被用作白字按钮的底。 */
+  --action: #087458;
+  --agent-green: #10b981;
+  --agent-green-soft: #f0fdf7;
+  --accent-border: #9ddfc8;
+  --selected: #e2f4ed;
+  --solid: #087458;
+  --solid-hover: #065a45;
+  --on-solid: #fff;
+  --calendar-trip: #bbecdc;
+  --calendar-busy: #ffdbac;
+
+  --warning: #94500c;
+  --warning-bg: #fff7ed;
+  --warning-border: #f5ce92;
+  --danger: #b23620;
+  --danger-bg: #fff1f2;
+  --danger-border: #fecaca;
+  --info: #2563eb;
+  --info-bg: #eff6ff;
+  --info-border: #bfdbfe;
+
+  /* 早期组件使用的变量沿用同一套语义，避免各页面二次定义。 */
+  --line: var(--edge);
+  --muted: var(--soft);
+  --agent-green-dark: var(--action);
+}
+
+:root[data-theme="dark"] {
+  --rail: #191d1b;
+  --panel: #202422;
+  --bg: #252b28;
+  --hover: #2c322f;
+  --active: #303833;
+  --bubble: #2b322f;
+  --ink: #ecf0ed;
+  --secondary: #ced6d1;
+  --soft: #b1bcb6;
+  --subtle: #a1aba6;
+  --edge: #343b37;
+  --line-strong: #46514b;
+  --focus-edge: #81b5a2;
+  --backdrop: #0c100e;
+  --shadow: #0002;
+  --shadow-strong: #0005;
+
+  --action: #63dfb8;
+  --agent-green: #34d399;
+  --agent-green-soft: #19352d;
+  --accent-border: #348c73;
+  --selected: #21483b;
+  --solid: #08795c;
+  --solid-hover: #0b8061;
+  --calendar-trip: #245445;
+  --calendar-busy: #68451c;
+
+  --warning: #ffc27e;
+  --warning-bg: #3c2e1e;
+  --warning-border: #765733;
+  --danger: #ff9d92;
+  --danger-bg: #412624;
+  --danger-border: #82403b;
+  --info: #91caff;
+  --info-bg: #1c3144;
+  --info-border: #31577b;
+}
+
+/* 原生控件不经过组件库。仅设置低优先级默认值，保留业务选中态、禁用态与焦点环。 */
+:where(html[data-theme="dark"]) :where(input, textarea, select, button, dialog, option) {
+  color: var(--ink);
+  background-color: var(--panel);
+  border-color: var(--line-strong);
+}
+:where(input, textarea)::placeholder {color: var(--subtle)}
+:where(button, a, summary, input, select, textarea):focus-visible {outline-color: var(--action)}
+:root[data-theme="dark"] ::selection {color: var(--ink);background: #28604f}
+
+/* 主按钮和描边按钮共用组件库的悬停色。仅实底白字需要较深的绿，保留危险与禁用态。 */
+:root[data-theme="dark"] .ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):not(.ant-btn-disabled):hover {
+  background-color: var(--solid-hover);
+  color: var(--on-solid);
+}

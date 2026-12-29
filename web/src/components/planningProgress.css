@@ -4,7 +4,7 @@
 }
 .live-planning button {
   display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:34px;
-  background:none; border:0; border-radius:8px; padding:0 7px; color:#626967; font:inherit;
+  background:none; border:0; border-radius:8px; padding:0 7px; color:var(--soft); font:inherit;
   font-size:13px; cursor:pointer; white-space:nowrap;
 }
 .live-planning button:disabled {cursor:wait; opacity:.65}
@@ -13,62 +13,62 @@
 .live-heading {gap:6px;min-width:0}
 .live-heading .reasoning-toggle {
   min-width:0;gap:9px;justify-content:flex-start;padding:4px 7px;min-height:38px;
-  color:#36413d;font-size:14px;line-height:1.5
+  color:var(--secondary);font-size:14px;line-height:1.5
 }
 .live-status {min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left;font-weight:500}
-.reasoning-toggle small {color:#727a76;font-size:13px;font-variant-numeric:tabular-nums}
-.reasoning-toggle .reasoning-chevron {font-size:11px;color:#757b79}
+.reasoning-toggle small {color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}
+.reasoning-toggle .reasoning-chevron {font-size:11px;color:var(--soft)}
 .reasoning-toggle[aria-expanded=true] .reasoning-chevron {transform:rotate(180deg)}
 /* 转动只表达等待，不暗示完成比例。暂停和重连用静态标记，避免看起来还在输出。 */
 .planning-indicator {
-  box-sizing:border-box;flex:none;width:15px;height:15px;border:2px solid #cbece0;
-  border-top-color:#087458;border-right-color:#10b981;border-radius:50%
+  box-sizing:border-box;flex:none;width:15px;height:15px;border:2px solid var(--accent-border);
+  border-top-color:var(--action);border-right-color:var(--action);border-radius:50%
 }
-.live-heading[data-state=paused] .planning-indicator {border-color:#939e99}
-.live-heading[data-state=offline] .planning-indicator {border-color:#bf7c36}
+.live-heading[data-state=paused] .planning-indicator {border-color:var(--focus-edge)}
+.live-heading[data-state=offline] .planning-indicator {border-color:var(--warning-border)}
 .live-actions {flex:none;gap:6px}
-.live-actions::before {content:"";width:1px;height:14px;background:#dfe5e2}
+.live-actions::before {content:"";width:1px;height:14px;background:var(--line-strong)}
 .live-actions .anticon {font-size:12px}
-.live-actions .resume-planning {color:#087458;font-weight:500}
-.live-planning > [role=alert] {display:block;color:#924b12;padding:4px 7px}
+.live-actions .resume-planning {color:var(--action);font-weight:500}
+.live-planning > [role=alert] {display:block;color:var(--warning);padding:4px 7px}
 @media (hover:hover) {
-  .live-planning button:enabled:hover {background:#edf0ef; color:#252c29}
-  .live-actions .resume-planning:enabled:hover {background:#daf3e8; color:#076347}
+  .live-planning button:enabled:hover {background:var(--bg); color:var(--ink)}
+  .live-actions .resume-planning:enabled:hover {background:var(--selected); color:var(--action)}
 }
 
 /* 详情左侧竖线对齐等待标记，步骤和公开内容共用一条线。历史抽屉保留独立样式。 */
-.planning-details {margin:5px 0 0 14px;padding:2px 0 2px 16px;border-left:2px solid #e4eae7}
-.live-reasoning {margin-top:10px;padding-top:10px;border-top:1px solid #eef1ef}
+.planning-details {margin:5px 0 0 14px;padding:2px 0 2px 16px;border-left:2px solid var(--edge)}
+.live-reasoning {margin-top:10px;padding-top:10px;border-top:1px solid var(--edge)}
 .live-reasoning .reasoning-text {padding-left:0;border-left:0}
-.live-reasoning .reasoning-text small {margin-top:6px;font-size:12px;color:#747c78}
+.live-reasoning .reasoning-text small {margin-top:6px;font-size:12px;color:var(--soft)}
 .reasoning-text {
   max-height:min(18rem,34dvh); overflow:auto; overscroll-behavior:contain;
-  border-left:2px solid #e4e7e6; padding:0 12px 0 16px;
-  color:#696f6c; font-size:14px; line-height:1.75; overflow-wrap:anywhere;
-  scrollbar-width:thin; scrollbar-color:#cdd2d0 transparent;
+  border-left:2px solid var(--edge); padding:0 12px 0 16px;
+  color:var(--soft); font-size:14px; line-height:1.75; overflow-wrap:anywhere;
+  scrollbar-width:thin; scrollbar-color:var(--line-strong) transparent;
 }
 .reasoning-text p {margin:0; white-space:pre-wrap}
 .reasoning-text p + p {margin-top:8px}
 .reasoning-text[data-scrolled] {mask-image:linear-gradient(transparent, black 12px)}
-.reasoning-text small {display:block; color:#795311}
-.live-reasoning .reasoning-latest {margin:4px 0 0 10px; color:#087458}
+.reasoning-text small {display:block; color:var(--warning)}
+.live-reasoning .reasoning-latest {margin:4px 0 0 10px; color:var(--action)}
 .reasoning-latest .anticon {font-size:11px}
-.reasoning-history {margin:8px 0 12px; color:#434a47; font-size:14px}
+.reasoning-history {margin:8px 0 12px; color:var(--secondary); font-size:14px}
 .reasoning-history summary {cursor:pointer; padding:5px 0}
 .reasoning-history details {padding-left:14px}
 .reasoning-history .reasoning-text {margin:5px 0 10px 6px}
-.live-steps {display:grid;gap:6px;color:#414c47;line-height:1.65;overflow-wrap:anywhere}
+.live-steps {display:grid;gap:6px;color:var(--secondary);line-height:1.65;overflow-wrap:anywhere}
 .live-steps > div {display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px}
-.live-steps span {color:#6a746f;font-size:13px}
-.live-steps button {justify-self:start; color:#087458}
+.live-steps span {color:var(--soft);font-size:13px}
+.live-steps button {justify-self:start; color:var(--action)}
 
 /* 键盘仅标记当前可操作区域，鼠标或触屏展开不出现贯穿整行的轮廓。 */
 .live-planning .live-heading button:focus-visible, .live-reasoning button:focus-visible {
-  outline:2px solid #117664; outline-offset:2px;
+  outline:2px solid var(--action); outline-offset:2px;
 }
 /* 正文是只读滚动区。用加粗的高对比竖线标记焦点，不让整段文字像一个输入框。 */
 .live-planning .reasoning-text:focus-visible, .reasoning-history .reasoning-text:focus-visible {
-  outline:none; border-color:#087458; box-shadow:inset 2px 0 #087458; background:#f8faf9;
+  outline:none; border-color:var(--action); box-shadow:inset 2px 0 var(--action); background:var(--bg);
 }
 @media (forced-colors:active) {
   .live-planning .reasoning-text:focus-visible, .reasoning-history .reasoning-text:focus-visible {
@@ -96,9 +96,9 @@
   @keyframes planning-spin {to{transform:rotate(360deg)}}
 }
 
-.pending-data{display:block;color:#844c10;overflow-wrap:anywhere;margin-top:6px}
+.pending-data{display:block;color:var(--warning);overflow-wrap:anywhere;margin-top:6px}
 
-.review-note{font-size:14px;color:#405863;overflow-wrap:anywhere}
+.review-note{font-size:14px;color:var(--secondary);overflow-wrap:anywhere}
 .review-note summary{cursor:pointer;padding:8px 0}
 @media(prefers-reduced-motion:no-preference){
  .review-note[open] ol{animation:show-review .16s ease-out}

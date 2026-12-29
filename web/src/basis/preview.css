@@ -1,27 +1,27 @@
 /* 预览贴近编辑器，不阻塞原发送动作。正文只展示决策依据，用户主动展开才进入侧栏。 */
 .basis-entry{grid-column:1/-1;min-width:0}
-.basis-entry>button{font:inherit;font-size:13px;background:transparent;border:0;color:#425d52;padding:5px 8px;cursor:pointer;border-radius:7px}
-.basis-entry>button:hover{background:#eff8f4;color:#00674a}
-.basis-intro,.basis-item small{color:#53675e;font-size:13px}
+.basis-entry>button{font:inherit;font-size:13px;background:transparent;border:0;color:var(--secondary);padding:5px 8px;cursor:pointer;border-radius:7px}
+.basis-entry>button:hover{background:var(--agent-green-soft);color:var(--action)}
+.basis-intro,.basis-item small{color:var(--secondary);font-size:13px}
 .basis-results{min-width:0;overflow-wrap:anywhere}
-.basis-item{padding:13px 0 6px;border-top:1px solid #e5ebe8;line-height:1.7}
+.basis-item{padding:13px 0 6px;border-top:1px solid var(--edge);line-height:1.7}
 .basis-item strong,.basis-item small{display:block}
 .basis-item small{margin-bottom:8px}
 .basis-item p{margin:4px 0;white-space:pre-line}
-.basis-item[data-kind=warning] strong{color:#874a12}
-.basis-item button.ant-btn{padding-inline:0;color:#067357}
-.basis-item button.ant-btn:disabled{color:#5b7067}
+.basis-item[data-kind=warning] strong{color:var(--warning)}
+.basis-item button.ant-btn{padding-inline:0;color:var(--action)}
+.basis-item button.ant-btn:disabled{color:var(--secondary)}
 @media(max-width:500px){.basis-entry>button,.basis-item button{min-height:40px}}
 @media(prefers-reduced-motion:no-preference){.basis-item{animation:basis-appear .17s ease-out}.basis-entry>button{transition:background-color .16s}.basis-entry>button:active{transform:translateY(1px)}@keyframes basis-appear{from{opacity:.5;transform:translateY(3px)}}}
 
 /* 空结果时也给出可用输入。每个示例只回填草稿，不触发联网。 */
-.basis-samples {padding:4px 0 12px;color:#436256}
+.basis-samples {padding:4px 0 12px;color:var(--secondary)}
 .basis-samples summary {cursor:pointer;min-height:36px;line-height:36px}
-.basis-samples button {display:block;min-height:42px;padding:7px 8px;text-align:left;white-space:normal;background:white;border:none;font:inherit;cursor:pointer;color:#086147;border-radius:8px}
-.basis-samples button:hover {background:#edf7f3}
-.basis-samples button:disabled {color:#66716d}
+.basis-samples button {display:block;min-height:42px;padding:7px 8px;text-align:left;white-space:normal;background:var(--panel);border:none;font:inherit;cursor:pointer;color:var(--action);border-radius:8px}
+.basis-samples button:hover {background:var(--agent-green-soft)}
+.basis-samples button:disabled {color:var(--soft)}
 
 /* 长样例只在当前抽屉内滚动，避免遮挡原结论。 */
 .basis-example-list{max-height:42vh;overflow:auto;overscroll-behavior:contain;margin-top:8px}
-.basis-example-list button{width:100%;overflow-wrap:anywhere;border-bottom:1px solid #edf1ee}
-.basis-example-list button b{font-weight:550;color:#20322b}
+.basis-example-list button{width:100%;overflow-wrap:anywhere;border-bottom:1px solid var(--edge)}
+.basis-example-list button b{font-weight:550;color:var(--ink)}

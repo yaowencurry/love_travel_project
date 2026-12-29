@@ -20,7 +20,8 @@ export function OriginCity({origin,disabled}:{origin:ReturnType<typeof useOrigin
     <Button aria-label="重新定位" loading={busy} disabled={disabled} icon={<EnvironmentOutlined/>} onClick={locate}>重新定位</Button>
   </div>;
   return <div className="origin-menu">
-    <Popover getPopupContainer={node=>node.parentElement!} trigger="click" placement="bottomRight" content={editor}>
+    {/* 顶栏还要容纳外观和个人中心，居中定位允许窄屏弹层沿水平方向自动避让视口边缘。 */}
+    <Popover getPopupContainer={node=>node.parentElement!} trigger="click" placement="bottom" content={editor}>
       <Button type="text" aria-label="修改出发城市" icon={<EnvironmentOutlined/>} disabled={disabled}>
         <span>{value.city|| (busy?"定位中":"出发地")}</span>
       </Button>

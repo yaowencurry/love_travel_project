@@ -8,17 +8,17 @@ button.draft-lens {
   padding: 0 7px;
   border: 0;
   border-radius: 8px;
-  color: #405751;
+  color: var(--secondary);
   background: transparent;
   cursor: pointer;
   font-size: 13px;
 }
 .draft-lens:hover,
 .draft-lens:focus-visible {
-  background: #edf7f3;
+  background: var(--agent-green-soft);
 }
 .draft-lens span {
-  color: #057552;
+  color: var(--action);
   font-weight: 600;
 }
 .insight-modal.ant-modal {
@@ -33,11 +33,11 @@ button.draft-lens {
   line-height: 1.65;
 }
 .lens-caption {
-  color: #60716b;
+  color: var(--soft);
   font-size: 13px;
 }
 .lens-item {
-  border-top: 1px solid #e6ebe8;
+  border-top: 1px solid var(--edge);
   padding: 12px 0 4px;
 }
 .lens-item p,
@@ -46,10 +46,10 @@ button.draft-lens {
 }
 .lens-item button.ant-btn {
   padding-inline: 0;
-  color: #047758;
+  color: var(--action);
 }
 .lens-item button.ant-btn:disabled {
-  color: #60716b;
+  color: var(--soft);
 }
 .lens-body summary {
   cursor: pointer;
@@ -59,8 +59,8 @@ button.draft-lens {
   max-width: 100%;
   width: 100%;
   padding: 8px;
-  background: white;
-  border: 1px solid #d5ded9;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   margin: 8px 0;
   color: inherit;
@@ -68,7 +68,7 @@ button.draft-lens {
 .lens-body pre {
   font: inherit;
   white-space: pre-wrap;
-  background: #f4f6f5;
+  background: var(--bg);
   padding: 12px;
   border-radius: 8px;
 }
@@ -115,14 +115,14 @@ button.draft-lens {
 button.lens-start {
   flex-shrink: 0;
   background: transparent;
-  color: #53665e;
+  color: var(--secondary);
   border: none;
   font-size: 13px;
   min-height: 34px;
   cursor: pointer;
 }
 button.lens-start:hover {
-  color: #087257;
+  color: var(--action);
 }
 /* 每次编辑一行。窄屏不绘制需要横向拖动的表格。 */
 .lens-sheet {
@@ -146,10 +146,10 @@ button.lens-start:hover {
   padding: 4px 0;
 }
 .lens-demo [role="status"] {
-  background: #f1f7f4;
+  background: var(--agent-green-soft);
   padding: 9px 12px;
   border-radius: 8px;
-  color: #254b40;
+  color: var(--ink);
 }
 .lens-sheet .ant-input {
   width: 100%;
@@ -163,6 +163,6 @@ button.lens-start:hover {
 .lens-warning {
   padding: 10px;
   border-radius: 8px;
-  background: #fff7e8;
-  color: #824200;
+  background: var(--warning-bg);
+  color: var(--warning);
 }

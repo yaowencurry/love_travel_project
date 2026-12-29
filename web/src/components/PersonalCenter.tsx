@@ -1,3 +1,4 @@
+import { AppearanceMenu } from "../theme/AppearanceMenu";
 import {useEffect,useState} from "react";
 import {createPortal} from "react-dom";
 import {Button} from "antd";
@@ -85,7 +86,10 @@ export function PersonalCenter({sessionId}:{sessionId?:string}){
       onClick={()=>navigate("profile")}><span>个人中心</span></Button>
     {active&&createPortal(<div className="settings-page">
       <aside>
-        <Button aria-label="返回行程" type="text" icon={<ArrowLeftOutlined/>} onClick={()=>navigate()}>返回行程</Button>
+        <div className="settings-actions">
+          <Button aria-label="返回行程" type="text" icon={<ArrowLeftOutlined/>} onClick={()=>navigate()}>返回行程</Button>
+          <AppearanceMenu />
+        </div>
         <h1>个人中心</h1>
         <nav aria-label="个人中心设置">{sections.map(s=>
           <button aria-label={s.title} key={s.id} type="button" aria-current={s===active?"page":undefined}

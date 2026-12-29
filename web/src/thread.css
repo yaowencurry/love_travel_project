@@ -1,35 +1,35 @@
 /* 主界面分成历史导航、可滚动的对话和唯一操作区。页面自身不滚动，抽屉单独管理自己的滚动。 */
 .travel-layout.thread-app {
-  --ink:#232625;--soft:#6d716f;--edge:#e6e7e6;--action:#087458;--width:744px;
+  --width:744px;
   height:100dvh;min-height:0;overflow:hidden;display:grid;grid-template-columns:244px minmax(0,1fr);
-  background:white;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--canvas);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
 }
 .thread-app *{box-sizing:border-box}
-.thread-app .travel-sidebar{position:relative;top:auto;height:100%;padding:18px 12px;background:#f7f8f7;border-right:1px solid #edeeed;overflow:auto;backdrop-filter:none}
+.thread-app .travel-sidebar{position:relative;top:auto;height:100%;padding:18px 12px;background:var(--rail);border-right:1px solid var(--edge);overflow:auto;backdrop-filter:none}
 .thread-app .travel-sidebar-head{gap:22px;padding-bottom:23px}
 .thread-app .travel-brand{gap:9px;padding:0 9px}
 .thread-app .travel-brand .ant-typography{font-size:16px;letter-spacing:0;color:var(--ink)}
 .thread-app .brand-icon{width:auto;height:auto;font-size:23px;background:none;color:var(--action)}
 .thread-app .travel-sidebar-head>.ant-btn{justify-content:flex-start;padding-inline:10px;box-shadow:none;background:none;border-color:transparent;color:var(--ink);font-weight:500;height:36px}
-.thread-app .travel-sidebar-head>.ant-btn:hover,.thread-app .sidebar-plan-row:hover{background:#eff0ef}
+.thread-app .travel-sidebar-head>.ant-btn:hover,.thread-app .sidebar-plan-row:hover{background:var(--hover)}
 .thread-app .sidebar-section-title{padding:0 8px;margin-bottom:5px}
 .thread-app .sidebar-section-title .ant-typography,.thread-app .sidebar-section-title button{font-size:12px;color:var(--soft);padding:0}
 .thread-app .travel-sidebar .ant-list-item{padding:2px 0;border:0}
 .thread-app .sidebar-plan-row{gap:9px;align-items:start;padding:10px;border:none;border-radius:8px;color:var(--ink)}
 .thread-app .sidebar-plan-row>span:last-child{display:grid;gap:3px;min-width:0}
-.thread-app .sidebar-plan-row .anticon{margin-top:4px;color:#767d79}
+.thread-app .sidebar-plan-row .anticon{margin-top:4px;color:var(--soft)}
 .thread-app .sidebar-plan-row .ant-typography{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;display:block;line-height:1.6;margin:0}
 .thread-app .sidebar-plan-row strong{font-weight:500}
-.thread-app .sidebar-plan-row .sidebar-plan-summary{font-size:12px;color:#737974}
-.thread-app .sidebar-plan-row.active{background:#e9ebe9}
+.thread-app .sidebar-plan-row .sidebar-plan-summary{font-size:12px;color:var(--soft)}
+.thread-app .sidebar-plan-row.active{background:var(--active)}
 .thread-app .codex-shell{min-height:0;height:100%;width:100%;max-width:none;padding:0;display:flex;flex-direction:column;position:relative}
-.thread-app .codex-topbar{position:static;flex:none;background:white;min-height:56px;padding:10px 20px;border:0;box-shadow:none}
+.thread-app .codex-topbar{position:static;flex:none;background:var(--canvas);min-height:56px;padding:10px 20px;border:0;box-shadow:none}
 .thread-app .topbar-main{display:flex;align-items:center;min-width:0;gap:8px}
 .thread-app .topbar-main h3.ant-typography{font-weight:600;font-size:14px;line-height:1.55;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
 .thread-app .topbar-actions{flex-shrink:0}
-.thread-app .codex-topbar .ant-btn{font-size:13px;padding-inline:8px;color:#515954}
+.thread-app .codex-topbar .ant-btn{font-size:13px;padding-inline:8px;color:var(--secondary)}
 .thread-app .stage-pill{display:flex;align-items:center;gap:7px;color:var(--soft);font-size:12px}
-.thread-app .stage-dot{display:inline-block;position:static;width:6px;height:6px;margin:0;background:#10b981;box-shadow:none}
+.thread-app .stage-dot{display:inline-block;position:static;width:6px;height:6px;margin:0;background:var(--agent-green);box-shadow:none}
 @media(min-width:761px){
   .thread-app.compact{grid-template-columns:minmax(0,1fr)}
   .thread-app.compact .travel-sidebar{display:none}
@@ -42,22 +42,22 @@
 .thread-app.landing .conversation-stream{flex:0 0 auto;margin-top:clamp(12px,calc(34dvh - 90px),320px);overflow:visible}
 .thread-app.landing .thread-content{padding:0 0 26px}
 .thread-app.landing .empty-state{height:auto;min-height:0;display:block;padding:0;background:none;text-align:center}
-.thread-app.landing .empty-state h2.ant-typography{font:600 clamp(26px,3vw,32px)/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;margin:0;color:#202421;letter-spacing:.01em}
+.thread-app.landing .empty-state h2.ant-typography{font:600 clamp(26px,3vw,32px)/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;margin:0;color:var(--ink);letter-spacing:.01em}
 .thread-app .codex-composer{display:block;position:relative;inset:auto;z-index:auto;width:100%;margin:0;padding:0;box-shadow:none;border:none;background:none}
-.thread-app .ask-box,.thread-app .batch-decision-card{border:1px solid #dadeda;background:#fff;border-radius:16px;box-shadow:0 2px 5px #1e352309,0 6px 20px #1e352306;transition:border-color .18s,box-shadow .18s}
+.thread-app .ask-box,.thread-app .batch-decision-card{border:1px solid var(--line-strong);background:var(--panel);border-radius:16px;box-shadow:0 2px 5px var(--shadow),0 6px 20px var(--shadow);transition:border-color .18s,box-shadow .18s}
 .thread-app .ask-box{padding:12px}
-.thread-app .ask-box:focus-within{border-color:#a2b4aa;box-shadow:0 3px 12px #1e352311}
+.thread-app .ask-box:focus-within{border-color:var(--focus-edge);box-shadow:0 3px 12px var(--shadow-strong)}
 .thread-app .ask-box textarea.ant-input{padding:4px 6px 10px;resize:none;background:none;box-shadow:none;line-height:1.65;color:var(--ink);font-size:15px}
-.thread-app .ask-box textarea::placeholder,.thread-app .decision-item-card textarea::placeholder{color:#828985}
+.thread-app .ask-box textarea::placeholder,.thread-app .decision-item-card textarea::placeholder{color:var(--subtle)}
 .thread-app .ask-actions{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
 .thread-app .ask-actions small{font-size:12px;color:var(--soft);padding-left:6px}
-.thread-app .ask-actions button{font-size:13px;color:#59615c}
-.thread-app .ask-actions .send-prompt{height:34px;width:34px;border-radius:50%;color:white;background:var(--action);border:0;box-shadow:none;font-size:17px}
-.thread-app .ask-actions .send-prompt:disabled{background:#eaedeb;color:#929792}
-.thread-app .send-prompt:not(:disabled):hover{background:#065a45;color:white}
+.thread-app .ask-actions button{font-size:13px;color:var(--secondary)}
+.thread-app .ask-actions .send-prompt{height:34px;width:34px;border-radius:50%;color:var(--on-solid);background:var(--solid);border:0;box-shadow:none;font-size:17px}
+.thread-app .ask-actions .send-prompt:disabled{background:var(--active);color:var(--subtle)}
+.thread-app .send-prompt:not(:disabled):hover{background:var(--solid-hover);color:var(--on-solid)}
 .thread-app .trip-starters{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:16px auto 0;padding:0}
-.thread-app .trip-starters .ant-btn{background:white;padding:0 12px;height:34px;border:1px solid var(--edge);border-radius:8px;box-shadow:none;color:#525a54;font-size:13px}
-.thread-app .trip-starters .ant-btn:hover{background:#f7f8f7;color:var(--action);border-color:#ccd6cf}
+.thread-app .trip-starters .ant-btn{background:var(--panel);padding:0 12px;height:34px;border:1px solid var(--edge);border-radius:8px;box-shadow:none;color:var(--secondary);font-size:13px}
+.thread-app .trip-starters .ant-btn:hover{background:var(--rail);color:var(--action);border-color:var(--line-strong)}
 .planning-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;overflow-wrap:anywhere}
 .planning-tools summary{cursor:pointer;font-weight:500}
 .planning-tools p{line-height:1.8;white-space:pre-line}
@@ -67,15 +67,15 @@
 .thread-app .message-avatar{display:none}
 .thread-app .message-row .message-bubble{padding:0;width:100%;border:none;background:none;box-shadow:none;max-width:none}
 .thread-app .message-row.user{justify-content:flex-end}
-.thread-app .message-row.user .message-bubble{width:fit-content;max-width:85%;background:#f2f4f2;border-radius:15px;padding:10px 16px}
+.thread-app .message-row.user .message-bubble{width:fit-content;max-width:85%;background:var(--bubble);border-radius:15px;padding:10px 16px}
 .thread-app .message-bubble .ant-typography{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.85;color:var(--ink)}
 .thread-app .reply-line,.thread-app .reply-heading{display:block}
 .thread-app .reply-line:empty{height:.75em}
 .thread-app .reply-heading{font-weight:600;font-size:16px;margin-top:.65em}
-.thread-app .to-latest{flex:none;background:#f3f5f3;color:var(--action);border-radius:50%;height:28px;width:28px}
+.thread-app .to-latest{flex:none;background:var(--bg);color:var(--action);border-radius:50%;height:28px;width:28px}
 .thread-app .live-planning{background:none;box-shadow:none;border:0;margin-top:24px;padding:0;color:var(--soft)}
-.thread-app .trip-file{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:white;border:1px solid var(--edge);padding:17px;border-radius:12px;cursor:pointer;margin-top:24px;color:var(--ink)}
-.thread-app .trip-file:hover{background:#fafbfa;border-color:#bdc8c0}
+.thread-app .trip-file{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--edge);padding:17px;border-radius:12px;cursor:pointer;margin-top:24px;color:var(--ink)}
+.thread-app .trip-file:hover{background:var(--hover);border-color:var(--line-strong)}
 .trip-file>.anticon{font-size:24px;color:var(--action)}
 .trip-file span:nth-child(2){display:grid;gap:6px;overflow-wrap:anywhere}
 .trip-file small{color:var(--soft);font-size:13px}

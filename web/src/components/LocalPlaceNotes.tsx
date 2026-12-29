@@ -8,7 +8,7 @@ function DestinationCard({name}:{name:string}) {
   const [large,setLarge] = useState(false);
   return <>
     <Button size="small" type="link" onClick={()=>dialog.current?.showModal()}>向司机出示地点</Button>
-    <dialog ref={dialog} aria-label="目的地出示卡" style={{width:"100vw",height:"100dvh",maxWidth:"100vw",maxHeight:"100dvh",boxSizing:"border-box",border:0,padding:24,background:"white",color:"#172a22"}}>
+    <dialog ref={dialog} aria-label="目的地出示卡" style={{width:"100vw",height:"100dvh",maxWidth:"100vw",maxHeight:"100dvh",boxSizing:"border-box",border:0,padding:24,background:"var(--canvas)",color:"var(--ink)"}}>
       <Button onClick={()=>dialog.current?.close()}>关闭出示卡</Button>
       <Button aria-pressed={large} onClick={()=>setLarge(!large)}>{large ? "还原字号" : "放大地名"}</Button>
       <p>您好，请送我到</p>

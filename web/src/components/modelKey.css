@@ -1,8 +1,8 @@
 .model-key-form {display:grid; gap:10px; font-size:14px; line-height:1.6}
 .model-key-form p {margin:4px 0}
-.model-key-form small {color:#525e59; font-size:13px}
-.model-key-form input {min-width:0; width:100%; box-sizing:border-box; padding:9px 10px; font-size:16px; border:1px solid #d6ded9; border-radius:8px}
-.model-key-form input:focus-visible {outline:2px solid #10b981; outline-offset:1px}
+.model-key-form small {color:var(--secondary); font-size:13px}
+.model-key-form input {min-width:0; width:100%; box-sizing:border-box; padding:9px 10px; font-size:16px; border:1px solid var(--line-strong); border-radius:8px}
+.model-key-form input:focus-visible {outline:2px solid var(--action); outline-offset:1px}
 .model-key-actions {display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:8px}
 .model-key-actions .ant-btn {min-height:36px}
 .model-key-actions .ant-btn-text {margin-right:auto; padding-inline:0}

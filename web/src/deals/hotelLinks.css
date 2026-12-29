@@ -9,12 +9,12 @@
   display: inline-flex;
   align-items: center;
   min-height: 36px;
-  color: #047857;
+  color: var(--action);
   font-size: 14px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .message-bubble a.nearby-hotel-link:focus-visible {
-  outline: 2px solid #047857;
+  outline: 2px solid var(--action);
   outline-offset: 2px;
 }

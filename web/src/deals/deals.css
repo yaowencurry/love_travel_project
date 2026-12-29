@@ -5,7 +5,7 @@
 .deals {
   font-size: 14px;
   line-height: 1.65;
-  color: #20312a;
+  color: var(--ink);
   overflow-wrap: anywhere;
   min-width: 0;
 }
@@ -16,7 +16,7 @@
 }
 .deals :is(label, small) {
   display: block;
-  color: #53675e;
+  color: var(--secondary);
   font-size: 13px;
   min-width: 0;
 }
@@ -29,26 +29,26 @@
   box-sizing: border-box;
   min-width: 0;
   padding: 8px;
-  border: 1px solid #d9e2df;
+  border: 1px solid var(--line-strong);
   min-height: 40px;
   border-radius: 8px;
   font: inherit;
-  background: white;
+  background: var(--panel);
   color: inherit;
 }
 .deals button {
   cursor: pointer;
 }
 .deals .deal-main {
-  background: #08785a;
-  border-color: #08785a;
-  color: white;
+  background: var(--solid);
+  border-color: var(--action);
+  color: var(--on-solid);
 }
 .deals [role="alert"] {
-  color: #9d3e18;
+  color: var(--danger);
 }
 .deals article {
-  border-top: 1px solid #e6e9e7;
+  border-top: 1px solid var(--edge);
   padding: 14px 0;
 }
 .deals article b,
@@ -57,7 +57,7 @@
 }
 .deals a {
   display: inline-block;
-  color: #08785a;
+  color: var(--action);
   text-decoration: underline;
   padding: 7px 0;
 }
@@ -111,31 +111,31 @@
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  color: #23362e;
+  color: var(--ink);
 }
 .deals article input[type="checkbox"] {
   width: 18px;
   height: 18px;
   min-height: 18px;
-  accent-color: #08785a;
+  accent-color: var(--action);
   flex: none;
 }
 .deal-note,
 .deal-summary {
   padding: 7px 9px;
   border-radius: 7px;
-  background: #f1f7f5;
+  background: var(--agent-green-soft);
   margin: 5px 0;
   white-space: pre-wrap;
 }
 .deal-controls button:hover {
-  border-color: #08785a;
+  border-color: var(--action);
 }
 /* 车程对比保留地图来源，窄屏按单段换行。 */
 .deal-map {
   margin-block: 12px;
   padding: 10px;
-  border: 1px solid #dde6e3;
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   overflow-wrap: anywhere;
 }
@@ -170,8 +170,8 @@
     content: "";
     width: 10px;
     height: 10px;
-    border: 2px solid #b7dace;
-    border-top-color: #047857;
+    border: 2px solid var(--accent-border);
+    border-top-color: var(--action);
     border-radius: 50%;
     animation: routeWait 0.8s linear infinite;
     margin-right: 6px;
@@ -203,8 +203,8 @@
   flex: 1;
 }
 .deal-saved [aria-pressed="true"] {
-  background: #ecfdf5;
-  color: #065f46;
+  background: var(--agent-green-soft);
+  color: var(--action);
 }
 
 /* 长结果页的选择操作贴近拇指。保留底部留白，避免盖住末项核价链接。 */
@@ -214,8 +214,8 @@
   display: flex;
   gap: 8px;
   padding: 8px 0 max(8px, env(safe-area-inset-bottom));
-  background: white;
-  border-top: 1px solid #e5ebe8;
+  background: var(--panel);
+  border-top: 1px solid var(--edge);
 }
 .deals .deal-saved li button:last-child,
 .deals .deal-tray button:last-child {
@@ -226,13 +226,13 @@
 .deals .deal-transfer {
   padding: 10px;
   margin-block: 8px;
-  border: 1px solid #d4e5df;
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
 }
 .deals .deal-transfer button,
 .deals .deal-tray button:first-child {
-  color: #067254;
-  border-color: #10b981;
+  color: var(--action);
+  border-color: var(--action);
 }
 .deals:has(.deal-tray) article:last-child {
   padding-bottom: 72px;
@@ -243,7 +243,7 @@
 }
 .deals .deal-diff {
   font-size: 13px;
-  border-left: 2px solid #10b981;
+  border-left: 2px solid var(--action);
   padding-left: 8px;
 }
 .deal-origin {
@@ -268,7 +268,7 @@
 /* 多日航班逐日展示。每个链接独占一行，窄屏不挤压日期与操作区域。 */
 .flight-alternative {
   margin-top: 12px;
-  border-top: 1px solid #e6e9e7;
+  border-top: 1px solid var(--edge);
 }
 .flight-alternative a {
   display: block;
