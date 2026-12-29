@@ -93,6 +93,8 @@ previous 是此前确认的上限。按时间顺序理解新增用户消息，�
 如“我们三个去两天，合计2400”“坐船去，俩人一共900”均为 total；“船票总共900”是票款，不改全程预算。
 完整规划的“金额包机酒/含机酒”表示总额已包含机票住宿，按 total 设置；若明确“仅限机酒”才是单项 package。
 单项不改变全程上限，action 用 keep，同时填 turn、expense_evidence 原文和 expense={"category":"transport","purpose":"cap","scope":"total","amount":正整数元}。
+单独问一顿饭或一晚房时，“总预算”仅属于该项。用途根据整条用户消息判断，expense_evidence 只摘录含金额的单个分句，
+不要跨逗号拼接用途和金额。如“找家餐馆，总共200，三人”引用“总共200”，分类 meals，不设全程上限。
 category 可用 transport/lodging/meals/tickets/package/other；明确上限用 cap，单纯提供金额用 reference。城际往返预算属于 transport 上限，高铁合计金额没有预算字样属于 transport 参考数，不能改写成报价。已有分项不重复填。多项用 items 数组，每项同 expense 并附各自 evidence，不重复填 expense。取消分项用 remove_expenses 分类数组和 turn、evidence 原话，不取消其他上限。
 范围确有歧义用 unclear，limit 按 total 记录原数，turn 与 evidence 引用分项和金额的同一分句。人均还是整团不明确时也用 unclear，另填 unclear_basis="people"，引用含金额的原文，先问口径，不猜总额。
 pending_amount 是上次待核实金额。确认全程上限用 confirm，confirmed_scope 为 total 或 per_person；明确只是单项用 dismiss，均附本次 turn 和 evidence；只改日期、路线、天数则 keep。
@@ -125,7 +127,8 @@ def _budget_issue(answer: BudgetReading, turns: list[str], pending_amount: int |
         available = positions(source, quote, expense.amount) - used
         if expense.category in categories or not _single_cost_clause(quote) or not available:
             return TurnIssue(field="expense", code="unverified_expense",
-                             hint="分项需同一条用户消息的 turn 及包含用途、完整金额的独立原文。")
+                             hint="填对应 turn，按上下文确定用途。逐字摘录含完整金额的一个分句及单位或范围词，"
+                                  "不跨标点、不拼接，不要重复同一分类或同时撤销。")
         categories.add(expense.category)
         used.add(min(available))
     if answer.action == "keep":

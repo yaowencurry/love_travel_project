@@ -5,7 +5,7 @@ from collections.abc import Awaitable, Callable
 
 from travel_agent import review_questions as review
 from travel_agent.draft_review import draft_issues
-from .revision import stale_route
+from .revision import route_gaps, stale_route
 from .run_metrics import count
 from travel_agent.planning_control import pause_point
 from travel_agent.travel_context import DateRange, WeatherContext
@@ -193,6 +193,9 @@ class AgentLoopRefiner:
         # 给出可执行的目标值，避免模型把上一版快照当成当前要求再修回去。
         request = payload.get("resolved_request") or {}
         corrections = issues.copy()
+        if review.STALE_ROUTE.instruction in issues:
+            # 同样的泛化指令反复发给模型无法解释究竟错在哪个时段。只反馈仍未满足的条件。
+            corrections.extend(route_gaps(decision, payload.get("turn_intent") or {}).instructions())
         if review.DAYS.instruction in issues and request.get("days"):
             corrections.append(f"按 {request['days']} 天逐日排列，并同步行程天数")
         if review.BUDGET.instruction in issues and request.get("budget_cny"):

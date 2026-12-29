@@ -234,6 +234,13 @@ class OpenAIChatClient:
         # 用户说“住哪”但只要求比较两地交通时，第一轮就约束回答范围。
         # 保留原始上下文供其他阶段使用，避免在审核拒绝后才纠偏，额外消耗两次模型调用。
         intent = payload.get("turn_intent") or {}
+        if intent.get("required_visits") or intent.get("removed_places"):
+            # 与改排复核使用同一份需求，第一次生成即说明核对范围，避免反复输出相同旧稿。
+            payload = {**payload, "interaction_policy": payload.get("interaction_policy", "") + (
+                "在指定日的对应早中晚活动中落实 required_visits，保留用户原称呼，可括注全称。"
+                "交通要求写清实际去程和返程，类别要求给出具体活动。仅写进标题、摘要或否定句无效。"
+                "删除 removed_places 对应的活动。冲突时说明原因，不为通过检查虚构安排。"
+            )}
         compare = intent.get("mode") == "advice" and bool(intent.get("access_comparison"))
         if compare:
             payload = {**payload, "interaction_policy": payload.get("interaction_policy", "") + (

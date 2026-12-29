@@ -7,7 +7,7 @@ import re
 from .agent_models import AgentSession, ModelDecision, DecisionItem
 from .budget_intent import BudgetState
 from .models import TripRequest, TripPlanResult
-from .turn_intent import TurnIntent
+from .turn_intent import RequiredVisit, TurnIntent
 
 
 @dataclass(frozen=True)
@@ -80,6 +80,36 @@ def scheduled(place: str, text: str) -> bool:
     return False
 
 
+@dataclass(frozen=True)
+class RouteGaps:
+    """改排判定和下一次模型纠正共用一份约束。禁止让模型自行判定是否放行。"""
+    removed: tuple[str, ...]
+    missing: tuple[RequiredVisit, ...]
+
+    def instructions(self) -> list[str]:
+        """将漏掉的具体时段、地点反馈给规划器，不向用户输出内部字段。"""
+        periods = {"morning": "上午", "afternoon": "下午", "evening": "晚上"}
+        corrections = [f"从实际活动中移除「{name}」" for name in self.removed]
+        for visit in self.missing:
+            day = f"第{visit.day}天" if visit.day else "合适日期"
+            slot = periods.get(visit.period, "合适时段")
+            corrections.append(f"在{day}{slot}的活动正文中实际安排「{visit.place}」，保留原称呼并说明具体安排")
+        return corrections
+
+
+def route_gaps(decision: ModelDecision, intent: dict) -> RouteGaps:
+    """同一地点在其他日期、标题或否定句中出现，都不能满足本次指定条件。"""
+    slots = [(d.day, key, getattr(d, key)) for d in decision.itinerary
+             for key in ("morning", "afternoon", "evening")]
+    removed = tuple(name for name in intent.get("removed_places", [])
+                    if any(scheduled(name, value) for _, _, value in slots))
+    required = (RequiredVisit.model_validate(item) for item in intent.get("required_visits", []))
+    missing = tuple(visit for visit in required if not any(
+        (visit.day is None or visit.day == day) and (visit.period is None or visit.period == key)
+        and scheduled(visit.place, value) for day, key, value in slots))
+    return RouteGaps(removed, missing)
+
+
 def stale_route(decision: ModelDecision, payload: dict) -> bool:
     """对比逐日三段而非标题。改期可以保留路线，但必须重新给出日程并匹配新日期。"""
     intent = payload.get("turn_intent") or {}
@@ -100,11 +130,5 @@ def stale_route(decision: ModelDecision, payload: dict) -> bool:
         new_date = (intent.get("facts") or {}).get("start")
         if not old_date or not new_date or old_date == new_date:
             return True
-    if any(scheduled(name, value) for name in intent.get("removed_places", []) for _, _, value in current):
-        return True
-    for visit in intent.get("required_visits", []):
-        if not any((not visit.get("day") or visit["day"] == day)
-                   and (not visit.get("period") or visit["period"] == key)
-                   and scheduled(visit["place"], value) for day, key, value in current):
-            return True
-    return False
+    gaps = route_gaps(decision, intent)
+    return bool(gaps.removed or gaps.missing)

@@ -101,3 +101,69 @@ def test_p0_05_compact_schema_preserves_constraints():
     assert "title" in day["required"] and day["properties"]["title"]["type"] == "string"
     assert "title" not in day
     assert schema["$defs"]["TripRequest"]["properties"]["travelers"]["maximum"] == 20
+
+
+@pytest.mark.parametrize("raw,quote,amount", [
+    ("三人共900，2027年3月14日", "三人共900", 900),
+    ("预算１，２３０，２０２７年", "１，２３０", 1230),
+    ("合计1,230,500,2028年", "1,230,500", 1230500),
+])
+def test_p0_06_budget_followed_by_year(raw, quote, amount):
+    """P0-06 复现 M13-1。年份不能补成千分位，真实千分位也不能被拆开。"""
+    from travel_agent.money_evidence import positions
+    assert positions(raw, quote, amount)
+    assert not positions(raw, raw, amount * 1000 + 202)
+    assert not positions(raw, raw, 1)
+
+
+async def test_p0_06_real_turn_and_followup():
+    """沿用冻结 M13 原话。模拟模型仅返回实际摘录，核对服务端保留金额且无需纠错。"""
+    from scripts.baseline.report import CASES
+    original, change = next(c["messages"] for c in CASES if c["id"] == "M13")
+    s = AgentSession(messages=[ChatMessage(role="user", content=original)])
+    read = AsyncMock(return_value=TurnReading(action="set", evidence="三人共900", turn=1,
+        limit=dict(scope="total", amount=900), intent=intent(
+            origin="广州", destination="佛山", days=1, travelers=3, start="2027-03-14")))
+    s.budget_state = await interpret_budget(s, None, read)
+    read.assert_awaited_once()
+    state = await submit(s, change, TurnReading(action="keep", intent=intent()))
+    assert state.intent.request(s).budget_cny == 900
+
+
+def test_p0_07_feedback_targets_unmet_slots_only():
+    """P0-07 一条改排同时包含必去时段、删减和保留项。反馈只应包含实际缺口。"""
+    from travel_agent.agent_loop import AgentLoopRefiner
+    from travel_agent.agent_models import ModelDecision
+    from travel_agent.models import DayPlan
+    from travel_agent.review_questions import STALE_ROUTE
+    from travel_agent.revision import stale_route
+
+    payload = {"requires_revision": True, "turn_intent": {
+        "required_visits": [{"place": "意风区"}, {"place": "北京", "day": 1, "period": "evening"}],
+        "removed_places": ["水上公园"]}}
+    day = DayPlan(day=1, title="北京", morning="逛意风区", afternoon="去水上公园", evening="休息")
+    decision = ModelDecision(stage="plan_draft", message="回北京", summary="回北京", itinerary=[day])
+    assert stale_route(decision, payload)
+    revised = AgentLoopRefiner().refine_payload(payload, decision, [STALE_ROUTE.instruction], 2)
+    instructions = revised["agent_loop"]["instruction"]
+    assert all(term in instructions for term in ("第1天晚上", "北京", "水上公园"))
+    assert "意风区" not in instructions
+    day.afternoon, day.evening = "海河散步", "乘城际返回北京"
+    assert not stale_route(decision, payload)
+
+
+async def test_p0_08_meal_budget_requires_one_verbatim_clause():
+    """P0-08 用 Q09 的真实输入模拟跨分句摘录。改正引用后仍只记录一顿饭的费用。"""
+    import json
+    from scripts.baseline.report import CASES
+
+    original = next(c["messages"][0] for c in CASES if c["id"] == "Q09")
+    session = AgentSession(messages=[ChatMessage(role="user", content=original)])
+    meal = dict(category="meals", scope="total", purpose="cap", amount=120)
+    answers = [TurnReading(action="keep", turn=1, expense=meal, expense_evidence=q, intent=intent())
+               for q in ("两个人午餐，总预算120", "总预算120")]
+    reader = AsyncMock(side_effect=answers)
+    state = await interpret_budget(session, None, reader)
+    correction = json.loads(reader.await_args.args[0])["correction"]["issues"][0]
+    assert correction["code"] == "unverified_expense" and "一个分句" in correction["hint"]
+    assert state.limit is None and [e.model_dump() for e in state.expenses] == [meal]
