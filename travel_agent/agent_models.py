@@ -222,6 +222,16 @@ class PlanBlock(BaseModel):
     payload: dict = Field(default_factory=dict)
 
 
+class DestinationUpdate(BaseModel):
+    """一次已确认的目的地切换。信息不全时只给出地点，不能虚构人数、日期或出发地。"""
+    message_id: str
+    # 记录上一次切换时已保存的版本数。只读旧版本不计入新目的地的日程。
+    snapshot_count: int = Field(ge=0)
+    previous: list[str]
+    destination: str | None
+    request: TripRequest | None
+
+
 class AgentSnapshot(BaseModel):
     # 单独保存未选中的行情，防止旧客户端把参考价合计进总预算。
     travel_services: TravelReferences | None = None
@@ -317,6 +327,13 @@ class PlanningCheckpoint(BaseModel):
 
 
 class AgentSession(BaseModel):
+    # 换址通知独立于正式版本。失败或暂停仍可查看上一版，不把它当作本次修改结果。
+    destination_update: DestinationUpdate | None = None
+
+    @property
+    def awaiting_destination_snapshot(self) -> bool:
+        return self.destination_update is not None and len(self.snapshots) <= self.destination_update.snapshot_count
+
     # 新版未通过复核前保留旧版用于回看，但不允许把它当成本轮的新日程。
     requires_revision: bool = False
     # 未迁移的旧行程在下一条消息时从用户原话恢复，不信任旧版自动填入的金额。
@@ -376,6 +393,8 @@ class DestinationOption(BaseModel):
 
 
 class ModelDecision(BaseModel):
+    # 仅供复核原始目的地，不把规划器的错误提议写入正式需求或模型协议。
+    _proposed_destination: str | None = PrivateAttr(default=None)
     # 私有字段不进入模型 schema，只有实际工具能提供门店和票价。
     _services: TravelReferences | None = PrivateAttr(default=None)
     destination_options: list[DestinationOption] = Field(default_factory=list, max_length=4)

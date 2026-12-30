@@ -212,6 +212,8 @@ class TurnIntent(BaseModel):
     def apply(self, decision: ModelDecision) -> None:
         """约束规划器不得以建议替换已确定的字段，也不将模型推荐写入授权状态。"""
         if request := decision.extracted_request:
+            # 归一化会覆盖规划器原始值，保留它用于识别仍按旧地点编排的草案。
+            decision._proposed_destination = request.destination
             updates = self.facts.model_dump(include={"origin", "destination", "travelers", "days"}, exclude_none=True)
             decision.extracted_request = request.model_copy(update=updates)
         if self.mode == "advice":

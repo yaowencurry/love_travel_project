@@ -46,6 +46,9 @@ export default function App() {
     // 新建时先给短标题。服务端识别路线后直接沿用侧栏标题，避免整段提问重复占据顶栏。
     const current = agent.session;
     if (current?.trip_request || current?.display_name) return deriveTaskTitle(current);
+    // 换址后还缺日期或人数时，侧栏可能仍是旧请求。不要把旧地名当作新规划的标题。
+    const update = current?.destination_update;
+    if (update) return update.destination || "重新选择目的地";
     const title = agent.recentPlans.find(plan => plan.id === current?.id)?.title || deriveTaskTitle(current);
     const characters = Array.from(title);
     return characters.length > 22 ? characters.slice(0, 22).join("") + "…" : title;

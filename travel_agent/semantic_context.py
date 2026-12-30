@@ -10,6 +10,7 @@ from .run_metrics import count, phase
 from .agent_models import AgentSession, AgentStage, DecisionCard, DecisionItem, ModelDecision
 from .dining_policy import dining_event, DINING_POLICY
 from .domain import DestinationContext
+from .destination_switch import current_messages, prepare_replacement, replacement, start_destination
 from .harness.memory import Brief
 from .note_queries import NOTE_LINK, NoteTarget
 from .planning_control import pause_point
@@ -84,12 +85,18 @@ async def prepare_turn(session: AgentSession, pending: DecisionCard | None, read
     ):
         raise asyncio.CancelledError
     # 系统自动推进复用之前的理解，不把已经成功应用的改排要求再次当成新修改。
+    old = None
     if state.intent and (not session.budget_state or session.budget_state.through != state.through):
         from .revision import revision_required
         session.requires_revision = revision_required(session, state.intent)
+        old = replacement(session, state.intent)
+        if old:
+            prepare_replacement(session, state.intent, old)
     session.budget_state = state
     if state.intent:
         sync_facts(session, state.intent)
+        if old:
+            start_destination(session, old)
 
 
 def questions(session: AgentSession, decision: ModelDecision) -> list[DecisionItem]:
@@ -171,7 +178,7 @@ async def sources(builder: AgentContextBuilder, session: AgentSession, ctx: Agen
     city = discovery_area or f.destination or f.city
     p = ctx.payload
     p.update(travel_references=[], note_sources=[], photo_spots=[], available_tools=[])
-    links = [url for m in session.messages if m.role == "user" for url in NOTE_LINK.findall(m.content)]
+    links = [url for m in current_messages(session) if m.role == "user" for url in NOTE_LINK.findall(m.content)]
     pick = intent.note_index
     note = links[pick-1] if pick and pick <= len(links) else ""
     cache = builder.research_cache.for_turn(session.id, session.budget_state.through, intent, note)
@@ -248,7 +255,13 @@ async def build_context(builder: AgentContextBuilder, session: AgentSession, sta
     f = intent.facts
     request = intent.request(session)
     p = ctx.payload
-    brief = Brief(current, session.messages)
+    # 换址前的助手建议仅用于历史回看。旧选项、天气和报价不能充当新目的地的依据。
+    history = current_messages(session)
+    if session.destination_update:
+        if session.awaiting_destination_snapshot:
+            p.update(latest_snapshot=None, pending_decision=None)
+        p["interaction_policy"] += "只按当前目的地重新安排，不沿用换址前的景点或报价。"
+    brief = Brief(current, history)
     brief.limit()
     p["messages"] = [m.model_dump(mode="json", exclude={"results","checks","suggestions"}) for m in brief.history]
     ctx.checks = brief.checks

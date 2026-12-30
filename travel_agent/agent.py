@@ -486,7 +486,7 @@ class AgentService:
 
     def _emit_block(self, session: AgentSession, block: PlanBlock) -> None:
         # 推进中产生的临时区块不能污染已交付的历史版本。
-        if session.snapshots and session.snapshots[-1].stage != "completed":
+        if session.snapshots and not session.awaiting_destination_snapshot and session.snapshots[-1].stage != "completed":
             latest = session.snapshots[-1]
             session.snapshots[-1] = latest.model_copy(update={"blocks": plan_view.merge_blocks(latest.blocks, block)})
         self._emit(session, "agent.block", block.model_dump(mode="json"))

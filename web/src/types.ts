@@ -330,7 +330,17 @@ export interface MealBudgetLine {
   diners: number;
 }
 
+/** 换址时可能还没有完整请求。数量只描述分界前已经归档的版本。 */
+export interface DestinationUpdate {
+  message_id: string;
+  snapshot_count: number;
+  previous: string[];
+  destination: string | null;
+  request: TripRequestSnapshot | null;
+}
+
 export interface AgentSession {
+  destination_update?: DestinationUpdate | null;
   display_name?: string;
   meal_budget_lines?: MealBudgetLine[];
   /** 金额以分存储，未记账的旧归档可缺省。 */
@@ -388,6 +398,7 @@ export type AgentEventName =
   | "agent.control"
   | "agent.message"
   | "agent.decision_required"
+  | "agent.destination_changed"
   | "agent.snapshot"
   | "agent.block"
   | "agent.plan"
@@ -405,6 +416,7 @@ export type AgentEvent =
   | ControlEvent
   | MessageEvent
   | DecisionRequiredEvent
+  | BaseAgentEvent<"agent.destination_changed", DestinationUpdate>
   | SnapshotEvent
   | BlockEvent
   | PlanEvent
@@ -443,7 +455,10 @@ export type ReasoningEvent = BaseAgentEvent<"agent.reasoning", {
 export type ProgressEvent = BaseAgentEvent<"agent.progress", { stage: AgentStage; status: string; message: string; retry_id?: string; tick: number }>;
 export type ToolEvent = BaseAgentEvent<"agent.tool", ToolEventData>;
 export type RationaleEvent = BaseAgentEvent<"agent.rationale", { stage: AgentStage; summary: string; basis: string; selected_quote_ids: string[]; risk: string }>;
-export type CompletedEvent = BaseAgentEvent<"agent.completed", unknown>;
+/** 只声明界面需要读取的交付字段。兼容没有结构化日程的旧版完成事件。 */
+export type CompletedEvent = BaseAgentEvent<"agent.completed", {
+  itinerary?: { destination?: string | null } | null;
+}>;
 export type ErrorEvent = BaseAgentEvent<"agent.error", { stage: AgentStage; message: string }>;
 
 /** 仅接收后端校验过的公开门店信息。旧归档以及未查询点评的会话没有此字段。 */

@@ -10,6 +10,9 @@ def carry_confirmed(current: TurnIntent, previous: TurnIntent | None) -> None:
     if not previous or current.reset or current.mode != "plan" or current.lookup_only:
         return
     old, new = previous.facts, current.facts
+    # 只换目的地时，旧的逐日城市数组不能使原定天数丢失。真正多城行程仍按本轮完整路线处理。
+    if old.destination and new.destination and new.destination != old.destination and set(new.route) == {old.destination}:
+        new.route = []
     given = new.model_fields_set
     # 不给新的儿童或成人构成套旧总人数，也不把新路线解释为旧目的地。
     fields = {"origin", "destination", "travelers", "days", "start"}
