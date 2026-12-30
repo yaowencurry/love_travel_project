@@ -19,6 +19,16 @@ export type ArtifactKey = "itinerary"|"context"|"budget"|"quotes"|"meals"|"photo
 export type ArtifactItem = { tab: ArtifactKey; title: string; hint: string };
 export type ToolSummary = { dining?: ToolEventData; weather?: WeatherContext; web?: ToolEventData; notes?: ToolEventData };
 
+/** 换址前的天气、餐饮和攻略只能出现在历史轨迹。旧存档没有分界时仍展示同会话资料。 */
+export function destinationEvents(events: AgentEvent[], id: string) {
+  const own = events.filter(event => event.session_id === id);
+  for (let i = own.length - 1; i >= 0; i--) {
+    const event = own[i];
+    if (event.event === "agent.destination_changed") return own.slice(i + 1);
+  }
+  return own;
+}
+
 /** 工具事件通常先于第一份快照到达。按会话取最新结果，避免失败后仍显示前一轮天气。 */
 export function currentTools(events: AgentEvent[], id: string) {
   const latest: ToolSummary = {};

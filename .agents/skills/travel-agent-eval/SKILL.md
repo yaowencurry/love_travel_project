@@ -113,3 +113,7 @@ description: 在旅行手记仓库执行每日 Agent 评测、续跑中断批次
 ## 选址到交付的多轮回归 TF01–TF10
 
 涉及选址、吃住票务或驾车分餐的改动，执行 `.venv/bin/python -B -m pytest -q @scripts/baseline/trip_flow.txt`。该清单合并 DS、RS、MR、RD、DR 与 TF。按 scripts/baseline/README.md 的 TF 表逐题核对。TF01–TF04 核对选址前后授权、家庭询价、票种、每餐绕行和跨餐去重，TF05–TF08 验证缺路段与单渠道超时，TF09–TF10 区分记账、手动换点和对话改排。保留首次失败，按编号和参数化运行条数分别记录。模型与外部证据均模拟，真实回放另行核对每段路程和商户凭据，不固定商户或价格。独立离线回归不触发真实调用，不计入 v1 或 E01–E10。
+
+## 中途更换目的地 DC01–DC07
+
+涉及换址时，按[场景表](../../../scripts/baseline/README.md#规划中途更换目的地-dc01dc07)补跑 `.venv/bin/python -B -m pytest -q tests/test_destination_switch.py` 和 `node --test tests/destinationChange.test.mjs`。核对实际活动、天气、报价与新地点一致，错误草稿不能交付，旧版本可回看。7 个后端场景与 UI-DEST-01～03 单列，保持固定百题不变，不自动发起付费评测。

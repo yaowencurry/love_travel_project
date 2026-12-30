@@ -7,6 +7,7 @@ export const agentEventNames = [
   "agent.control",
   "agent.message",
   "agent.decision_required",
+  "agent.destination_changed",
   "agent.snapshot",
   "agent.block",
   "agent.plan",
@@ -76,12 +77,22 @@ export function applyAgentEvent(session: AgentSession | null, event: AgentEvent)
     }
     return { ...session, messages: [...session.messages, message] };
   }
+  if (event.event === "agent.destination_changed") {
+    const update = event.data;
+    // 只采纳当前用户消息对应的换址通知。浏览器可能合并过临时区块，以本地版本数划分历史。
+    if (session.messages.filter(message => message.role === "user").at(-1)?.id !== update.message_id) return session;
+    return { ...session, trip_request: update.request, pending_decision: null, result: null,
+      destination_update: { ...update, snapshot_count: session.snapshots.length } };
+  }
   if (event.event === "agent.snapshot") {
     const snapshot = event.data;
     return { ...session, stage: snapshot.stage, snapshots: [...session.snapshots, snapshot] };
   }
   if (event.event === "agent.block") {
-    const snapshots = mergeBlockIntoSnapshots(session.snapshots, event.data);
+    // 换址后的首个进度块不写回旧草案；正式快照到来时按原有流程展示。
+    const snapshots = awaitingDestination(session)
+      ? [...session.snapshots, ...mergeBlockIntoSnapshots([], event.data)]
+      : mergeBlockIntoSnapshots(session.snapshots, event.data);
     return { ...session, snapshots };
   }
   if (event.event === "agent.decision_required") {
@@ -102,6 +113,11 @@ export function applyAgentEvent(session: AgentSession | null, event: AgentEvent)
     return { ...session, stage: "error", pending_decision: null };
   }
   return session;
+}
+
+/** 旧版仍保留给“上次已完成的行程”，当前产物在新数据到达前留空。 */
+export function awaitingDestination(session: AgentSession) {
+  return !!session.destination_update && session.snapshots.length <= session.destination_update.snapshot_count;
 }
 
 function mergeBlockIntoSnapshots(snapshots: AgentSession["snapshots"], block: PlanBlock) {

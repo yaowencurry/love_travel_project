@@ -4,7 +4,7 @@ import { clearDraft, draftKey } from "../decisionDraft";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createSession, fetchPlanDetail, fetchRecentPlans, sendMessage } from "../api";
 import type { AgentEvent, AgentSession, ControlEvent, RecentPlan } from "../types";
-import { applyAgentEvent, mergeEvent, useAgentEvents } from "./useAgentEvents";
+import { applyAgentEvent, awaitingDestination, mergeEvent, useAgentEvents } from "./useAgentEvents";
 
 export function planRouteFor(sessionId: string) {
   return `#/plans/${encodeURIComponent(sessionId)}`;
@@ -47,7 +47,7 @@ export function useAgentSession(onError: (message: string) => void) {
   // 建单和首次回复可能先后触发列表更新，只接收最近一次读取。
   const recentRequest = useRef(0);
 
-  const latestSnapshot = session?.snapshots.at(-1) ?? null;
+  const latestSnapshot = session && !awaitingDestination(session) ? session.snapshots.at(-1) ?? null : null;
   const pendingDecision = session?.pending_decision ?? null;
   const activeSessionId = session?.id ?? null;
   // 已交付后仍可在原对话提出修改，后端重新进入规划，不重复提交订单。

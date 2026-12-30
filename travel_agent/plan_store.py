@@ -201,11 +201,16 @@ class JsonPlanStore:
             # 编辑后的最终行程可能增减过天数，列表标题与打开后的实际日程保持一致。
             itinerary = session.snapshots[-1].itinerary if session.stage == "completed" and session.snapshots else []
             return f"{request.origin} → {request.destination} {len(itinerary) or request.days} 天"
+        # 重新选址中可能还没有完整请求，不能用首次输入的旧目的地作为标题。
+        if session.destination_update:
+            return session.destination_update.destination or "重新选择目的地"
         first_message = session.messages[0].content if session.messages else session.id
         return first_message[:28]
 
     @staticmethod
     def _summary(session: AgentSession) -> str:
+        if session.awaiting_destination_snapshot:
+            return "目的地已更新，等待新行程。"
         if session.snapshots:
             return session.snapshots[-1].summary
         if session.result:

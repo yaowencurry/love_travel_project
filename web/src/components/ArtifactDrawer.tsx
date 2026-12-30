@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Usage } from "../coach/Usage";
 import { ArtifactList, Bookings, OfferHistory } from "./ArtifactList";
-import { artifactItems, currentTools, type ArtifactKey } from "../selectors/tripArtifacts";
+import { artifactItems, currentTools, destinationEvents, type ArtifactKey } from "../selectors/tripArtifacts";
 import type { AgentSession, WeatherContext } from "../types";
 import "../artifacts.css";
 import { WeatherDetails } from "./WeatherDetails";
@@ -34,11 +34,13 @@ export function ArtifactDrawer({
   // 收起动画结束后再还原列表，避免关闭详情时闪出第二份产物列表。
   const [closing, close] = useState(false);
   const own = events.filter(event=>event.session_id===session.id);
-  const tools = currentTools(own,session.id);
+  // 轨迹保留全部历史，当前产物只读本次目的地的工具事件。
+  const active = destinationEvents(own, session.id);
+  const tools = currentTools(active,session.id);
   const items = artifactItems(session,snapshot,tools);
   const list = <><Usage session={session}/><ArtifactList items={items} select={select}/></>;
   const quotes = allQuoteOptions(snapshot);
-  const research = (notes:boolean) => own.filter(e=>e.event==="agent.tool" &&
+  const research = (notes:boolean) => active.filter(e=>e.event==="agent.tool" &&
     (notes ? e.data.tool.startsWith("xhs_") : e.data.tool==="agent_reach_search"));
   return <>
     <aside className="artifact-rail" aria-label="行程产物">

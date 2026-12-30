@@ -101,10 +101,13 @@ async def decide_with_prices(
     """售罄优先复用旧报价。单项酒店咨询可并行比价，交通仅在明确对比时并行查询。"""
     hints = current_hints.get()
     avoid = tuple(hints.avoid) if hints else ()
+    # 已换目的地时，恢复、替换和对比报价只能使用换址后取得的报价。
+    from ..destination_switch import current_messages
+    messages = current_messages(session)
     prior = next(
         (
             m.results
-            for m in reversed(session.messages)
+            for m in reversed(messages)
             if m.role == "assistant" and m.results
         ),
         None,
@@ -113,7 +116,7 @@ async def decide_with_prices(
     pair=None
     from ..harness.restore import recover
     from . import semantic
-    archive = [m.results for m in session.messages if m.role == "assistant" and m.results]
+    archive = [m.results for m in messages if m.role == "assistant" and m.results]
     intent = session.intent
     restored = semantic.restore(intent, archive) if intent else recover(text, archive)
     results = restored.result if intent else restored.result or replacement(text, prior, avoid)

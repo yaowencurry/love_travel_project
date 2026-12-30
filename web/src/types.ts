@@ -330,7 +330,17 @@ export interface MealBudgetLine {
   diners: number;
 }
 
+/** 换址时可能还没有完整请求。数量只描述分界前已经归档的版本。 */
+export interface DestinationUpdate {
+  message_id: string;
+  snapshot_count: number;
+  previous: string[];
+  destination: string | null;
+  request: TripRequestSnapshot | null;
+}
+
 export interface AgentSession {
+  destination_update?: DestinationUpdate | null;
   display_name?: string;
   meal_budget_lines?: MealBudgetLine[];
   /** 金额以分存储，未记账的旧归档可缺省。 */
@@ -388,6 +398,7 @@ export type AgentEventName =
   | "agent.control"
   | "agent.message"
   | "agent.decision_required"
+  | "agent.destination_changed"
   | "agent.snapshot"
   | "agent.block"
   | "agent.plan"
@@ -405,6 +416,7 @@ export type AgentEvent =
   | ControlEvent
   | MessageEvent
   | DecisionRequiredEvent
+  | BaseAgentEvent<"agent.destination_changed", DestinationUpdate>
   | SnapshotEvent
   | BlockEvent
   | PlanEvent

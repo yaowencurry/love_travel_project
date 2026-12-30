@@ -58,10 +58,15 @@ async def requested_question(service: AgentService, session: AgentSession, stage
     """在任何工具前读取用户的新输入。等待答复的轮次不会先启动搜索再撤回。"""
     if reader := getattr(service.model_client, "read_budget", None):
         from .semantic_context import prepare_turn
+        # 意图读取完成且仍属当前用户消息时才发布分界。自动推进不会重复推送。
+        before = session.destination_update
         await prepare_turn(session, pending, reader,
             progress=lambda tick: service._emit(session, "agent.progress", {
                 "stage": stage, "status": "running", "message": "正在核对这次的行程要求和预算。", "tick": tick,
             }))
+        if session.destination_update and session.destination_update is not before:
+            service._emit(session, "agent.destination_changed", session.destination_update.model_dump(mode="json"))
+            service._persist(session)
     return waiting_for(session.intent) if message else None
 
 

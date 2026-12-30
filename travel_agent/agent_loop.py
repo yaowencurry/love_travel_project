@@ -7,6 +7,7 @@ from travel_agent import review_questions as review
 from travel_agent.draft_review import draft_issues
 from .schedule_checks import Deadline, connection_issues, deadline_issues
 from .revision import route_gaps, stale_route
+from .destination_switch import conflicts_with_destination
 from .run_metrics import count
 from travel_agent.planning_control import pause_point
 from travel_agent.travel_context import DateRange, WeatherContext
@@ -93,6 +94,8 @@ class AgentLoopRefiner:
             else:
                 review_stage = decision.stage if decision.stage in self.refine_stages else stage
                 issues = self.review_issues(review_stage, payload, decision)
+                # 换址冲突独立于引用检查，最后一次清理引用也不能使旧地点通过复核。
+                conflict = conflicts_with_destination(session, decision)
                 # 引用可以无损移除。最后一次仅保留可逐字验证的来源，再检查剩余冲突。
                 if iteration == self.max_iterations and issues:
                     sources = {note.get("note_id"): note.get("excerpt") or "" for note in payload.get("note_sources", [])}
@@ -100,6 +103,8 @@ class AgentLoopRefiner:
                         day.citations = [item for item in day.citations if item.quote.strip()
                                          and item.quote in sources.get(item.note_id, "")]
                     issues = self.review_issues(review_stage, payload, decision)
+                if conflict and review.STALE_ROUTE not in issues:
+                    issues.append(review.STALE_ROUTE)
                 if not issues:
                     return decision
                 if iteration == 1 and emit_block and decision.itinerary and review.STALE_ROUTE not in issues and review.NO_VISIT not in issues:
@@ -217,6 +222,8 @@ class AgentLoopRefiner:
                 count("route.unchanged" if decision.itinerary else "route.empty")
             origin = ((payload.get("turn_intent") or {}).get("facts") or {}).get("origin")
             corrections.extend(gaps.instructions(origin))
+            if request.get("destination"):
+                corrections.append(f"以{request['destination']}为目的地核对实际游览地点，不能只改标题")
         if review.DAYS.instruction in issues and request.get("days"):
             corrections.append(f"按 {request['days']} 天逐日排列，并同步行程天数")
         if review.BUDGET.instruction in issues and request.get("budget_cny"):
