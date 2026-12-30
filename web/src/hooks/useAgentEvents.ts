@@ -89,7 +89,14 @@ export function applyAgentEvent(session: AgentSession | null, event: AgentEvent)
     return { ...session, stage: decision.stage, pending_decision: decision };
   }
   if (event.event === "agent.completed") {
-    return { ...session, stage: "completed", pending_decision: null, result: event.data };
+    // 提交改动时的 HTTP 回包可能仍是上一轮目的地。日程由快照更新，标题、详情和地图
+    // 则共用 trip_request，必须在交付时一起切换。缺少完整需求时沿用原有读档逻辑。
+    const request = session.trip_request;
+    const destination = event.data?.itinerary?.destination?.trim();
+    const trip_request = request && destination && destination !== request.destination
+      ? { ...request, destination }
+      : request;
+    return { ...session, stage: "completed", pending_decision: null, result: event.data, trip_request };
   }
   if (event.event === "agent.error") {
     return { ...session, stage: "error", pending_decision: null };
